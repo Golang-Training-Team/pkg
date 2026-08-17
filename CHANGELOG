@@ -1,0 +1,10 @@
+# Changelog
+
+All notable changes to this project will be documented in this file.
+
+## [0.1.0] - 2026-08-17
+
+### Added
+
+- Initialized the shared Go module at `github.com/Golang-Training-Team/fincard-common-go`.
+- Added the top-level `logger` package skeleton for future shared logging functionality.

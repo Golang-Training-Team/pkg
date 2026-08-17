@@ -1,0 +1,15 @@
+# Build and test output
+/dist/
+*.out
+*.test
+*.prof
+
+# Local environment files
+.env
+.env.*
+
+# Editor and operating-system files
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
