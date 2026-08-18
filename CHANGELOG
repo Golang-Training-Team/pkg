@@ -1,0 +1,11 @@
+# Changelog
+
+All notable changes to this project will be documented in this file.
+
+## [0.1.0] - 2026-08-17
+
+### Added
+
+- Initialized the shared Go module at `github.com/Golang-Training-Team/pkg`.
+- Added the `common/logger` package with JSON output, context metadata, source
+  information, UTC timestamps, configurable levels, and sensitive-data redaction.
