@@ -1,0 +1,183 @@
+package logger
+
+import (
+	"bytes"
+	"context"
+	"log/slog"
+	"strings"
+	"testing"
+)
+
+func contextWithAllMetadata() context.Context {
+	ctx := WithCorrelationID(context.Background(), "correlation-1")
+	ctx = WithRequestSource(ctx, "mobile")
+	ctx = WithRequestID(ctx, "request-1")
+	return WithUserID(ctx, "user-1")
+}
+
+func TestContextMetadataHelpers(t *testing.T) {
+	tests := []struct {
+		name string
+		with func(context.Context, string) context.Context
+		get  func(context.Context) (string, bool)
+	}{
+		{name: "correlation ID", with: WithCorrelationID, get: CorrelationIDFromContext},
+		{name: "request source", with: WithRequestSource, get: RequestSourceFromContext},
+		{name: "request ID", with: WithRequestID, get: RequestIDFromContext},
+		{name: "user ID", with: WithUserID, get: UserIDFromContext},
+	}
+
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			ctx := test.with(context.Background(), "value")
+			if got, ok := test.get(ctx); !ok || got != "value" {
+				t.Fatalf("getter = %q, %v, want value, true", got, ok)
+			}
+		})
+	}
+}
+
+func TestContextMetadataHelpersUsePrivateKeys(t *testing.T) {
+	ctx := context.WithValue(context.Background(), "correlation_id", "string-key-value") //nolint:staticcheck
+	ctx = WithCorrelationID(ctx, "typed-key-value")
+	if got, ok := CorrelationIDFromContext(ctx); !ok || got != "typed-key-value" {
+		t.Fatalf("CorrelationIDFromContext() = %q, %v, want typed-key-value, true", got, ok)
+	}
+}
+
+func TestContextMetadataHelpersHandleNilAndMissingContexts(t *testing.T) {
+	getters := []func(context.Context) (string, bool){
+		CorrelationIDFromContext,
+		RequestSourceFromContext,
+		RequestIDFromContext,
+		UserIDFromContext,
+	}
+	for _, get := range getters {
+		if got, ok := get(context.Background()); ok || got != "" {
+			t.Errorf("getter(background) = %q, %v, want empty, false", got, ok)
+		}
+		if got, ok := get(nil); ok || got != "" {
+			t.Errorf("getter(nil) = %q, %v, want empty, false", got, ok)
+		}
+	}
+
+	ctx := WithCorrelationID(nil, "correlation")
+	ctx = WithRequestSource(ctx, "source")
+	ctx = WithRequestID(ctx, "request")
+	ctx = WithUserID(ctx, "user")
+	if got, ok := CorrelationIDFromContext(ctx); !ok || got != "correlation" {
+		t.Fatalf("CorrelationIDFromContext() = %q, %v", got, ok)
+	}
+}
+
+func TestHandlerAddsSupportedContextMetadataAtJSONRoot(t *testing.T) {
+	var output bytes.Buffer
+	log := newTestLogger(t, &output, nil)
+	log.InfoContext(contextWithAllMetadata(), "message")
+
+	record := decodeJSONRecords(t, output.Bytes())[0]
+	for key, want := range map[string]string{
+		correlationIDAttr: "correlation-1",
+		requestSourceAttr: "mobile",
+		requestIDAttr:     "request-1",
+		userIDAttr:        "user-1",
+	} {
+		if got := record[key]; got != want {
+			t.Errorf("%s = %#v, want %q", key, got, want)
+		}
+	}
+}
+
+func TestHandlerAddsPartialMetadataAndOmitsEmptyValues(t *testing.T) {
+	var output bytes.Buffer
+	ctx := WithCorrelationID(context.Background(), "")
+	ctx = WithRequestSource(ctx, "api")
+	ctx = WithUserID(ctx, "")
+	newTestLogger(t, &output, nil).InfoContext(ctx, "message")
+
+	record := decodeJSONRecords(t, output.Bytes())[0]
+	if got := record[requestSourceAttr]; got != "api" {
+		t.Errorf("request_source = %#v, want api", got)
+	}
+	for _, key := range []string{correlationIDAttr, requestIDAttr, userIDAttr} {
+		if _, exists := record[key]; exists {
+			t.Errorf("record unexpectedly contains %s: %#v", key, record)
+		}
+	}
+}
+
+func TestHandlerWithPreservesAttributesAndContextEnrichment(t *testing.T) {
+	var output bytes.Buffer
+	log := newTestLogger(t, &output, nil).With("component", "payments")
+	log.InfoContext(contextWithAllMetadata(), "message")
+
+	record := decodeJSONRecords(t, output.Bytes())[0]
+	if record["component"] != "payments" || record[correlationIDAttr] != "correlation-1" {
+		t.Errorf("With logger lost attributes or enrichment: %#v", record)
+	}
+}
+
+func TestHandlerWithGroupKeepsContextMetadataAtRoot(t *testing.T) {
+	var output bytes.Buffer
+	log := newTestLogger(t, &output, nil).WithGroup("request")
+	log.InfoContext(contextWithAllMetadata(), "message", "method", "GET", "token", "secret")
+
+	record := decodeJSONRecords(t, output.Bytes())[0]
+	request, ok := record["request"].(map[string]any)
+	if !ok {
+		t.Fatalf("request = %#v, want JSON object", record["request"])
+	}
+	if request["method"] != "GET" || request["token"] != redactedValue {
+		t.Errorf("request = %#v, want method and redacted token", request)
+	}
+	if record[correlationIDAttr] != "correlation-1" {
+		t.Errorf("root correlation_id = %#v, want correlation-1", record[correlationIDAttr])
+	}
+	if _, exists := request[correlationIDAttr]; exists {
+		t.Errorf("context metadata was nested under request: %#v", request)
+	}
+}
+
+func TestHandlerProtectsReservedMetadataWithoutDuplicates(t *testing.T) {
+	var output bytes.Buffer
+	log := newTestLogger(t, &output, nil).
+		With("correlation_id", "bound-wrong").
+		WithGroup("group").
+		With("request_id", "grouped-wrong", "component", "checkout")
+	ctx := WithCorrelationID(context.Background(), "context-correlation")
+	ctx = WithRequestID(ctx, "context-request")
+	log.InfoContext(ctx, "message",
+		"correlation_id", "record-wrong",
+		slog.Group("nested", slog.String("request_id", "nested-wrong"), slog.String("method", "POST")),
+	)
+
+	record := decodeJSONRecords(t, output.Bytes())[0]
+	if record[correlationIDAttr] != "context-correlation" || record[requestIDAttr] != "context-request" {
+		t.Errorf("context metadata is not canonical: %#v", record)
+	}
+	if got := strings.Count(output.String(), `"correlation_id"`); got != 1 {
+		t.Errorf("correlation_id occurrence count = %d, want 1: %s", got, output.String())
+	}
+	if got := strings.Count(output.String(), `"request_id"`); got != 1 {
+		t.Errorf("request_id occurrence count = %d, want 1: %s", got, output.String())
+	}
+	group := record["group"].(map[string]any)
+	if group["component"] != "checkout" {
+		t.Errorf("non-reserved grouped attribute was lost: %#v", group)
+	}
+	nested := group["nested"].(map[string]any)
+	if nested["method"] != "POST" {
+		t.Errorf("non-reserved nested attribute was lost: %#v", nested)
+	}
+}
+
+func TestHandlerEnabledUsesConfiguredLevelAndAcceptsNilContext(t *testing.T) {
+	var output bytes.Buffer
+	handler := newTestLogger(t, &output, slog.LevelWarn).Handler()
+	if handler.Enabled(nil, slog.LevelInfo) {
+		t.Error("Enabled(nil, INFO) = true, want false")
+	}
+	if !handler.Enabled(nil, slog.LevelWarn) {
+		t.Error("Enabled(nil, WARN) = false, want true")
+	}
+}
