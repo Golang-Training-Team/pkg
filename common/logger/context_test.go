@@ -77,10 +77,10 @@ func TestHandlerAddsSupportedContextMetadataAtJSONRoot(t *testing.T) {
 
 	record := decodeJSONRecords(t, output.Bytes())[0]
 	for key, want := range map[string]string{
-		correlationIDAttr: "correlation-1",
-		requestSourceAttr: "mobile",
-		requestIDAttr:     "request-1",
-		userIDAttr:        "user-1",
+		CorrelationIDAttr: "correlation-1",
+		RequestSourceAttr: "mobile",
+		RequestIDAttr:     "request-1",
+		UserIDAttr:        "user-1",
 	} {
 		if got := record[key]; got != want {
 			t.Errorf("%s = %#v, want %q", key, got, want)
@@ -96,10 +96,10 @@ func TestHandlerAddsPartialMetadataAndOmitsEmptyValues(t *testing.T) {
 	newTestLogger(t, &output, nil).InfoContext(ctx, "message")
 
 	record := decodeJSONRecords(t, output.Bytes())[0]
-	if got := record[requestSourceAttr]; got != "api" {
+	if got := record[RequestSourceAttr]; got != "api" {
 		t.Errorf("request_source = %#v, want api", got)
 	}
-	for _, key := range []string{correlationIDAttr, requestIDAttr, userIDAttr} {
+	for _, key := range []string{CorrelationIDAttr, RequestIDAttr, UserIDAttr} {
 		if _, exists := record[key]; exists {
 			t.Errorf("record unexpectedly contains %s: %#v", key, record)
 		}
@@ -112,7 +112,7 @@ func TestHandlerWithPreservesAttributesAndContextEnrichment(t *testing.T) {
 	log.InfoContext(contextWithAllMetadata(), "message")
 
 	record := decodeJSONRecords(t, output.Bytes())[0]
-	if record["component"] != "payments" || record[correlationIDAttr] != "correlation-1" {
+	if record["component"] != "payments" || record[CorrelationIDAttr] != "correlation-1" {
 		t.Errorf("With logger lost attributes or enrichment: %#v", record)
 	}
 }
@@ -130,10 +130,10 @@ func TestHandlerWithGroupKeepsContextMetadataAtRoot(t *testing.T) {
 	if request["method"] != "GET" || request["token"] != redactedValue {
 		t.Errorf("request = %#v, want method and redacted token", request)
 	}
-	if record[correlationIDAttr] != "correlation-1" {
-		t.Errorf("root correlation_id = %#v, want correlation-1", record[correlationIDAttr])
+	if record[CorrelationIDAttr] != "correlation-1" {
+		t.Errorf("root correlation_id = %#v, want correlation-1", record[CorrelationIDAttr])
 	}
-	if _, exists := request[correlationIDAttr]; exists {
+	if _, exists := request[CorrelationIDAttr]; exists {
 		t.Errorf("context metadata was nested under request: %#v", request)
 	}
 }
@@ -152,7 +152,7 @@ func TestHandlerProtectsReservedMetadataWithoutDuplicates(t *testing.T) {
 	)
 
 	record := decodeJSONRecords(t, output.Bytes())[0]
-	if record[correlationIDAttr] != "context-correlation" || record[requestIDAttr] != "context-request" {
+	if record[CorrelationIDAttr] != "context-correlation" || record[RequestIDAttr] != "context-request" {
 		t.Errorf("context metadata is not canonical: %#v", record)
 	}
 	if got := strings.Count(output.String(), `"correlation_id"`); got != 1 {
