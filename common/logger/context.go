@@ -6,12 +6,13 @@ import (
 )
 
 const (
-	CorrelationIDAttr   = "correlation_id"
-	RequestSourceAttr   = "request_source"
-	RequestIDAttr       = "request_id"
-	UserIDAttr          = "user_id"
-	CorrelationIDHeader = "X-Correlation-ID"
-	RequestSourceHeader = "X-Request-Source"
+	CorrelationIDAttr    = "correlation_id"
+	RequestSourceAttr    = "request_source"
+	RequestIDAttr        = "request_id"
+	UserIDAttr           = "user_id"
+	CorrelationIDHeader  = "X-Correlation-ID"
+	RequestSourceHeader  = "X-Request-Source"
+	RequestSourceUnknown = "unknown"
 )
 
 var reservedMetadataNames = [...]string{
@@ -149,7 +150,11 @@ func contextMetadataAttrs(ctx context.Context) []slog.Attr {
 		}
 	}
 	appendValue(CorrelationIDAttr, CorrelationIDFromContext)
-	appendValue(RequestSourceAttr, RequestSourceFromContext)
+	requestSource := RequestSourceUnknown
+	if value, ok := RequestSourceFromContext(ctx); ok && value != "" {
+		requestSource = value
+	}
+	attrs = append(attrs, slog.String(RequestSourceAttr, requestSource))
 	appendValue(RequestIDAttr, RequestIDFromContext)
 	appendValue(UserIDAttr, UserIDFromContext)
 	return attrs

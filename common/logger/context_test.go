@@ -106,6 +106,21 @@ func TestHandlerAddsPartialMetadataAndOmitsEmptyValues(t *testing.T) {
 	}
 }
 
+func TestHandlerUsesUnknownRequestSourceFallback(t *testing.T) {
+	for _, ctx := range []context.Context{
+		context.Background(),
+		WithRequestSource(context.Background(), ""),
+	} {
+		var output bytes.Buffer
+		newTestLogger(t, &output, nil).InfoContext(ctx, "message")
+
+		record := decodeJSONRecords(t, output.Bytes())[0]
+		if got := record[RequestSourceAttr]; got != RequestSourceUnknown {
+			t.Errorf("request_source = %#v, want %q", got, RequestSourceUnknown)
+		}
+	}
+}
+
 func TestHandlerWithPreservesAttributesAndContextEnrichment(t *testing.T) {
 	var output bytes.Buffer
 	log := newTestLogger(t, &output, nil).With("component", "payments")
