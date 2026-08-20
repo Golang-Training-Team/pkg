@@ -7,20 +7,21 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-// RequestLogger returns a Gin middleware that emits a structured JSON audit log
-// for every completed HTTP request via the shared logger.
+// RequestLogger returns a Gin middleware that logs every HTTP request as a
+// structured JSON entry after the handler chain completes.
 func RequestLogger() gin.HandlerFunc {
 	return func(c *gin.Context) {
-		start := time.Now()
+		startTime := time.Now()
 
 		c.Next()
 
 		ctx := c.Request.Context()
+
 		args := []any{
 			"method", c.Request.Method,
 			"path", c.Request.URL.Path,
 			"status", c.Writer.Status(),
-			"duration_ms", time.Since(start).Milliseconds(),
+			"duration_ms", time.Since(startTime).Milliseconds(),
 			"client_ip", c.ClientIP(),
 			"user_agent", c.Request.UserAgent(),
 		}
