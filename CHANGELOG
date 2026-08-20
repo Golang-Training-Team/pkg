@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.2.0] - 2026-08-20
+
+### Added
+
+- Added the `common/constant` package for defining constants used across the application like error code, http header, role and context key.
+- Added the `common/errors` package with a structured API error system supportingtypes like `INTERNAL_SERVER_ERROR`, `VALIDATION_ERROR`, `UNAUTHORIZED`, `FORBIDDEN`, `NOT_FOUND`, and `CONFLICT`.
+- Added the `common/helper` package with helpers for extracting data from context, validating and parsing roles.
+- Added the `common/middleware` package with middleware for requiring user identity, and requiring specific roles.
+
 ## [0.1.0] - 2026-08-17
 
 ### Added
