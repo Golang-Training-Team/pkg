@@ -57,10 +57,10 @@ func TestRequireIdentity(t *testing.T) {
 		var ginRoles []string
 
 		router := newRouter(RequireIdentity(), func(c *gin.Context) {
-			if v, ok := c.Get(constant.UserIDContextKey); ok {
+			if v, ok := c.Get(string(constant.UserIDContextKey)); ok {
 				ginUserID = v.(string)
 			}
-			if v, ok := c.Get(constant.UserRolesContextKey); ok {
+			if v, ok := c.Get(string(constant.UserRolesContextKey)); ok {
 				ginRoles = v.([]string)
 			}
 			c.Status(http.StatusOK)

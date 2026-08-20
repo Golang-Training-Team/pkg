@@ -129,8 +129,7 @@ func TestErrorConstructors(t *testing.T) {
 	})
 
 	t.Run("InternalServerError", func(t *testing.T) {
-		originalErr := errors.New("db connection lost")
-		err := InternalServerError(originalErr)
+		err := InternalServerError()
 		if err.HTTPStatus != http.StatusInternalServerError {
 			t.Errorf("expected status %d, got %d", http.StatusInternalServerError, err.HTTPStatus)
 		}
@@ -139,14 +138,6 @@ func TestErrorConstructors(t *testing.T) {
 		}
 		if err.Message != "Internal server error occurred" {
 			t.Errorf("expected message 'Internal server error occurred', got '%s'", err.Message)
-		}
-		if err.Details != "db connection lost" {
-			t.Errorf("expected details 'db connection lost', got '%v'", err.Details)
-		}
-
-		nilErr := InternalServerError(nil)
-		if nilErr.Details != nil {
-			t.Errorf("expected nil details, got '%v'", nilErr.Details)
 		}
 	})
 

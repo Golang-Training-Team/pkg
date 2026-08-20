@@ -12,7 +12,7 @@ func RequireRoles(roles ...string) gin.HandlerFunc {
 		userRoles, ok := helper.UserRolesFromContext(c.Request.Context())
 
 		if !ok {
-			err := errors.Forbidden("User roles is missing")
+			err := errors.Forbidden("User roles are missing")
 			c.AbortWithStatusJSON(err.StatusCode(), err)
 			return
 		}

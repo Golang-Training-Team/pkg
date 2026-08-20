@@ -88,16 +88,11 @@ func Conflict(message string) *ErrorResponse {
 }
 
 // InternalServerError (500) creates an error response for unexpected server errors.
-func InternalServerError(err error) *ErrorResponse {
-	var details interface{}
-	if err != nil {
-		details = err.Error()
-	}
+func InternalServerError() *ErrorResponse {
 	return &ErrorResponse{
 		HTTPStatus: http.StatusInternalServerError,
 		Code:       string(constant.INTERNAL_ERROR),
 		Message:    "Internal server error occurred",
-		Details:    details,
 	}
 }
 

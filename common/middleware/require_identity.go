@@ -17,8 +17,8 @@ func RequireIdentity() gin.HandlerFunc {
 		}
 		roles := helper.ParseRoles(c.GetHeader(constant.UserRolesHeader))
 
-		c.Set(constant.UserIDContextKey, userID)
-		c.Set(constant.UserRolesContextKey, roles)
+		c.Set(string(constant.UserIDContextKey), userID)
+		c.Set(string(constant.UserRolesContextKey), roles)
 
 		ctx := helper.WithUserID(c.Request.Context(), userID)
 		ctx = helper.WithUserRoles(ctx, roles)
