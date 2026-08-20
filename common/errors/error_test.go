@@ -25,8 +25,8 @@ func TestErrorConstructors(t *testing.T) {
 		if err.StatusCode() != http.StatusNotFound {
 			t.Errorf("expected StatusCode() %d, got %d", http.StatusNotFound, err.StatusCode())
 		}
-		if err.Code != string(constant.NOT_FOUND) {
-			t.Errorf("expected code %s, got %s", constant.NOT_FOUND, err.Code)
+		if err.Code != string(constant.NotFound) {
+			t.Errorf("expected code %s, got %s", constant.NotFound, err.Code)
 		}
 		if err.Message != "User not found" {
 			t.Errorf("expected message 'User not found', got '%s'", err.Message)
@@ -47,8 +47,8 @@ func TestErrorConstructors(t *testing.T) {
 		if err.HTTPStatus != http.StatusBadRequest {
 			t.Errorf("expected status %d, got %d", http.StatusBadRequest, err.HTTPStatus)
 		}
-		if err.Code != string(constant.BAD_REQUEST) {
-			t.Errorf("expected code %s, got %s", constant.BAD_REQUEST, err.Code)
+		if err.Code != string(constant.BadRequest) {
+			t.Errorf("expected code %s, got %s", constant.BadRequest, err.Code)
 		}
 		if err.Message != "Invalid payload format" {
 			t.Errorf("expected message 'Invalid payload format', got '%s'", err.Message)
@@ -66,8 +66,8 @@ func TestErrorConstructors(t *testing.T) {
 		if err.HTTPStatus != http.StatusUnauthorized {
 			t.Errorf("expected status %d, got %d", http.StatusUnauthorized, err.HTTPStatus)
 		}
-		if err.Code != string(constant.UNAUTHORIZED) {
-			t.Errorf("expected code %s, got %s", constant.UNAUTHORIZED, err.Code)
+		if err.Code != string(constant.Unauthorized) {
+			t.Errorf("expected code %s, got %s", constant.Unauthorized, err.Code)
 		}
 		if err.Message != "Invalid email or password" {
 			t.Errorf("expected message 'Invalid email or password', got '%s'", err.Message)
@@ -95,8 +95,8 @@ func TestErrorConstructors(t *testing.T) {
 		if err.HTTPStatus != http.StatusForbidden {
 			t.Errorf("expected status %d, got %d", http.StatusForbidden, err.HTTPStatus)
 		}
-		if err.Code != string(constant.FORBIDDEN) {
-			t.Errorf("expected code %s, got %s", constant.FORBIDDEN, err.Code)
+		if err.Code != string(constant.Forbidden) {
+			t.Errorf("expected code %s, got %s", constant.Forbidden, err.Code)
 		}
 		if err.Message != "Access denied to admin resources" {
 			t.Errorf("expected message 'Access denied to admin resources', got '%s'", err.Message)
@@ -114,8 +114,8 @@ func TestErrorConstructors(t *testing.T) {
 		if err.HTTPStatus != http.StatusConflict {
 			t.Errorf("expected status %d, got %d", http.StatusConflict, err.HTTPStatus)
 		}
-		if err.Code != string(constant.CONFLICT) {
-			t.Errorf("expected code %s, got %s", constant.CONFLICT, err.Code)
+		if err.Code != string(constant.Conflict) {
+			t.Errorf("expected code %s, got %s", constant.Conflict, err.Code)
 		}
 		if err.Message != "Email already registered" {
 			t.Errorf("expected message 'Email already registered', got '%s'", err.Message)
@@ -133,8 +133,8 @@ func TestErrorConstructors(t *testing.T) {
 		if err.HTTPStatus != http.StatusInternalServerError {
 			t.Errorf("expected status %d, got %d", http.StatusInternalServerError, err.HTTPStatus)
 		}
-		if err.Code != string(constant.INTERNAL_ERROR) {
-			t.Errorf("expected code %s, got %s", constant.INTERNAL_ERROR, err.Code)
+		if err.Code != string(constant.InternalServerError) {
+			t.Errorf("expected code %s, got %s", constant.InternalServerError, err.Code)
 		}
 		if err.Message != "Internal server error occurred" {
 			t.Errorf("expected message 'Internal server error occurred', got '%s'", err.Message)
@@ -147,8 +147,8 @@ func TestErrorConstructors(t *testing.T) {
 		if err.HTTPStatus != http.StatusBadRequest {
 			t.Errorf("expected status %d, got %d", http.StatusBadRequest, err.HTTPStatus)
 		}
-		if err.Code != string(constant.VALIDATION_ERROR) {
-			t.Errorf("expected code %s, got %s", constant.VALIDATION_ERROR, err.Code)
+		if err.Code != string(constant.ValidationError) {
+			t.Errorf("expected code %s, got %s", constant.ValidationError, err.Code)
 		}
 		if err.Message != "Validation failed" {
 			t.Errorf("expected message 'Validation failed', got '%s'", err.Message)
@@ -167,8 +167,8 @@ func TestErrorConstructors(t *testing.T) {
 		if err.HTTPStatus != http.StatusBadRequest {
 			t.Errorf("expected status %d, got %d", http.StatusBadRequest, err.HTTPStatus)
 		}
-		if err.Code != string(constant.VALIDATION_ERROR) {
-			t.Errorf("expected code %s, got %s", constant.VALIDATION_ERROR, err.Code)
+		if err.Code != string(constant.ValidationError) {
+			t.Errorf("expected code %s, got %s", constant.ValidationError, err.Code)
 		}
 		if err.Message != "Validation failed" {
 			t.Errorf("expected message 'Validation failed', got '%s'", err.Message)
@@ -207,8 +207,8 @@ func TestErrorConstructors(t *testing.T) {
 		if err.HTTPStatus != http.StatusTooManyRequests {
 			t.Errorf("expected status %d, got %d", http.StatusTooManyRequests, err.HTTPStatus)
 		}
-		if err.Code != string(constant.TOO_MANY_REQUESTS) {
-			t.Errorf("expected code %s, got %s", constant.TOO_MANY_REQUESTS, err.Code)
+		if err.Code != string(constant.TooManyRequests) {
+			t.Errorf("expected code %s, got %s", constant.TooManyRequests, err.Code)
 		}
 		if err.Message != "Rate limit exceeded" {
 			t.Errorf("expected message 'Rate limit exceeded', got '%s'", err.Message)

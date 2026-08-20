@@ -59,8 +59,8 @@ func TestRequireRoles(t *testing.T) {
 		if err := json.Unmarshal(w.Body.Bytes(), &errResp); err != nil {
 			t.Fatalf("failed to decode response JSON: %v", err)
 		}
-		if errResp.Code != string(constant.FORBIDDEN) {
-			t.Errorf("expected code FORBIDDEN, got %q", errResp.Code)
+		if errResp.Code != string(constant.Forbidden) {
+			t.Errorf("expected code Forbidden, got %q", errResp.Code)
 		}
 	})
 
@@ -88,8 +88,8 @@ func TestRequireRoles(t *testing.T) {
 		if err := json.Unmarshal(w.Body.Bytes(), &errResp); err != nil {
 			t.Fatalf("failed to decode response JSON: %v", err)
 		}
-		if errResp.Code != string(constant.FORBIDDEN) {
-			t.Errorf("expected code FORBIDDEN, got %q", errResp.Code)
+		if errResp.Code != string(constant.Forbidden) {
+			t.Errorf("expected code Forbidden, got %q", errResp.Code)
 		}
 	})
 

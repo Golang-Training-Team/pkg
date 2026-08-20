@@ -106,8 +106,8 @@ func TestRequireIdentity(t *testing.T) {
 		if err := json.Unmarshal(w.Body.Bytes(), &errResp); err != nil {
 			t.Fatalf("failed to decode response JSON: %v", err)
 		}
-		if errResp.Code != string(constant.UNAUTHORIZED) {
-			t.Errorf("expected code UNAUTHORIZED, got %q", errResp.Code)
+		if errResp.Code != string(constant.Unauthorized) {
+			t.Errorf("expected code Unauthorized, got %q", errResp.Code)
 		}
 	})
 
@@ -134,8 +134,8 @@ func TestRequireIdentity(t *testing.T) {
 		if err := json.Unmarshal(w.Body.Bytes(), &errResp); err != nil {
 			t.Fatalf("failed to decode response JSON: %v", err)
 		}
-		if errResp.Code != string(constant.UNAUTHORIZED) {
-			t.Errorf("expected code UNAUTHORIZED, got %q", errResp.Code)
+		if errResp.Code != string(constant.Unauthorized) {
+			t.Errorf("expected code Unauthorized, got %q", errResp.Code)
 		}
 	})
 

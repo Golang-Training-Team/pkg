@@ -34,7 +34,7 @@ func NotFound(message string) *ErrorResponse {
 	}
 	return &ErrorResponse{
 		HTTPStatus: http.StatusNotFound,
-		Code:       string(constant.NOT_FOUND),
+		Code:       string(constant.NotFound),
 		Message:    message,
 	}
 }
@@ -46,7 +46,7 @@ func BadRequest(message string) *ErrorResponse {
 	}
 	return &ErrorResponse{
 		HTTPStatus: http.StatusBadRequest,
-		Code:       string(constant.BAD_REQUEST),
+		Code:       string(constant.BadRequest),
 		Message:    message,
 	}
 }
@@ -58,7 +58,7 @@ func Unauthorized(message string) *ErrorResponse {
 	}
 	return &ErrorResponse{
 		HTTPStatus: http.StatusUnauthorized,
-		Code:       string(constant.UNAUTHORIZED),
+		Code:       string(constant.Unauthorized),
 		Message:    message,
 	}
 }
@@ -70,7 +70,7 @@ func Forbidden(message string) *ErrorResponse {
 	}
 	return &ErrorResponse{
 		HTTPStatus: http.StatusForbidden,
-		Code:       string(constant.FORBIDDEN),
+		Code:       string(constant.Forbidden),
 		Message:    message,
 	}
 }
@@ -82,7 +82,7 @@ func Conflict(message string) *ErrorResponse {
 	}
 	return &ErrorResponse{
 		HTTPStatus: http.StatusConflict,
-		Code:       string(constant.CONFLICT),
+		Code:       string(constant.Conflict),
 		Message:    message,
 	}
 }
@@ -91,7 +91,7 @@ func Conflict(message string) *ErrorResponse {
 func InternalServerError() *ErrorResponse {
 	return &ErrorResponse{
 		HTTPStatus: http.StatusInternalServerError,
-		Code:       string(constant.INTERNAL_ERROR),
+		Code:       string(constant.InternalServerError),
 		Message:    "Internal server error occurred",
 	}
 }
@@ -100,7 +100,7 @@ func InternalServerError() *ErrorResponse {
 func ValidationError(details interface{}) *ErrorResponse {
 	return &ErrorResponse{
 		HTTPStatus: http.StatusBadRequest,
-		Code:       string(constant.VALIDATION_ERROR),
+		Code:       string(constant.ValidationError),
 		Message:    "Validation failed",
 		Details:    details,
 	}
@@ -120,7 +120,7 @@ func FromGinValidation(err error) *ErrorResponse {
 		}
 		return &ErrorResponse{
 			HTTPStatus: http.StatusBadRequest,
-			Code:       string(constant.VALIDATION_ERROR),
+			Code:       string(constant.ValidationError),
 			Message:    "Validation failed",
 			Details:    details,
 		}
@@ -128,7 +128,7 @@ func FromGinValidation(err error) *ErrorResponse {
 
 	return &ErrorResponse{
 		HTTPStatus: http.StatusBadRequest,
-		Code:       string(constant.VALIDATION_ERROR),
+		Code:       string(constant.ValidationError),
 		Message:    "Validation failed",
 		Details:    err.Error(),
 	}
@@ -144,7 +144,7 @@ func TooManyRequests(seconds int) *ErrorResponse {
 	}
 	return &ErrorResponse{
 		HTTPStatus: http.StatusTooManyRequests,
-		Code:       string(constant.TOO_MANY_REQUESTS),
+		Code:       string(constant.TooManyRequests),
 		Message:    "Rate limit exceeded",
 		Details:    details,
 	}
