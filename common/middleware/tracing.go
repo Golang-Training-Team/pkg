@@ -1,4 +1,3 @@
-// Package middleware provides shared Gin middlewares for FinCard services.
 package middleware
 
 import (
