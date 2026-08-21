@@ -127,7 +127,7 @@ err := errors.Conflict("Email is already in use")
 err := errors.TooManyRequests(60)
 
 // 500 Internal Server Error
-err := errors.InternalServerError(dbErr)
+err := errors.InternalServerError()
 ```
 
 Sending an error in a Gin handler:
@@ -151,20 +151,21 @@ Example JSON Response:
 
 ## Authentication & Authorization Middleware
 
-`common/middleware` provides Gin middleware for identity validation and role-based access control.
+`common/middleware` provides Gin middleware for identity validation and role-based access control in `auth.go`.
 
-### `RequireIdentity()`
+### `RequireRoles(roles ...string)`
 
-Validates the presence of the `X-User-Id` header:
+Combined middleware that handles identity validation, role parsing, context injection, and role authorization:
 
-- Injects user ID and roles into both Gin context (`c.Set`) and request context (`c.Request.Context()`).
-- If `X-User-Id` is missing or empty, aborts with **HTTP 401 Unauthorized** (`errors.Unauthorized("User is not authenticated")`).
+- Checks for `X-User-Id` header. If missing or empty, aborts with **HTTP 401 Unauthorized** (`errors.Unauthorized("User is not authenticated")`).
+- Parses `X-User-Roles` header and sets user ID and roles in both Gin context (`c.Set`) and request context (`c.Request.Context()`).
+- If required roles are provided (`roles ...string`) and the user lacks all specified roles, aborts with **HTTP 403 Forbidden** (`errors.Forbidden("User does not have required permission")`).
 
 ```go
 r := gin.Default()
 
-// Protect all routes under /api
-protected := r.Group("/api", middleware.RequireIdentity())
+// Identity validation only (no role restriction)
+protected := r.Group("/api", middleware.RequireRoles())
 {
 	protected.GET("/profile", func(c *gin.Context) {
 		userID, _ := helper.UserIDFromContext(c.Request.Context())
@@ -172,23 +173,15 @@ protected := r.Group("/api", middleware.RequireIdentity())
 		c.JSON(http.StatusOK, gin.H{"user_id": userID, "roles": roles})
 	})
 }
-```
 
-### `RequireRoles(roles ...string)`
-
-Restricts endpoint access to users possessing at least one of the specified roles:
-
-- Retrieves roles from the request context.
-- If the user does not have any of the required roles, aborts with **HTTP 403 Forbidden** (`errors.Forbidden("User does not have permission")`).
-
-```go
-adminGroup := protected.Group("/admin", middleware.RequireRoles(constant.RoleAdmin))
+// Identity validation + Admin role authorization
+adminGroup := r.Group("/admin", middleware.RequireRoles(constant.RoleAdmin))
 {
 	adminGroup.GET("/metrics", handleMetrics)
 }
 
-// Multiple allowed roles
-opsGroup := protected.Group("/ops", middleware.RequireRoles(constant.RoleAdmin, constant.RoleOperations))
+// Identity validation + Multiple allowed roles authorization
+opsGroup := r.Group("/ops", middleware.RequireRoles(constant.RoleAdmin, constant.RoleOperations))
 {
 	opsGroup.POST("/review", handleReview)
 }

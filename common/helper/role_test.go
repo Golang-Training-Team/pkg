@@ -18,6 +18,10 @@ func TestParseRoles(t *testing.T) {
 		{"empty string", "", []string{}},
 		{"only commas", ",,", []string{}},
 		{"duplicate roles", "admin,admin,customer", []string{string(constant.RoleAdmin), string(constant.RoleCustomer)}},
+		{"json array", `["admin", "customer"]`, []string{string(constant.RoleAdmin), string(constant.RoleCustomer)}},
+		{"json array with spaces & duplicates", `[" admin ", "customer", "admin", ""]`, []string{string(constant.RoleAdmin), string(constant.RoleCustomer)}},
+		{"empty json array", `[]`, []string{}},
+		{"invalid json array fallback", `[admin, customer]`, []string{"[admin", "customer]"}},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

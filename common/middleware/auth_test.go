@@ -16,19 +16,18 @@ func init() {
 	gin.SetMode(gin.TestMode)
 }
 
-// newRouter builds a minimal Gin router wiring the provided handlers to GET /test.
 func newRouter(handlers ...gin.HandlerFunc) *gin.Engine {
 	r := gin.New()
 	r.GET("/test", handlers...)
 	return r
 }
 
-func TestRequireIdentity(t *testing.T) {
-	t.Run("passes with valid X-User-Id and X-User-Roles", func(t *testing.T) {
+func TestRequireRoles(t *testing.T) {
+	t.Run("passes with valid X-User-Id and X-User-Roles when no roles specified", func(t *testing.T) {
 		var capturedUserID string
 		var capturedRoles []string
 
-		router := newRouter(RequireIdentity(), func(c *gin.Context) {
+		router := newRouter(RequireRoles(), func(c *gin.Context) {
 			capturedUserID, _ = helper.UserIDFromContext(c.Request.Context())
 			capturedRoles, _ = helper.UserRolesFromContext(c.Request.Context())
 			c.Status(http.StatusOK)
@@ -56,7 +55,7 @@ func TestRequireIdentity(t *testing.T) {
 		var ginUserID string
 		var ginRoles []string
 
-		router := newRouter(RequireIdentity(), func(c *gin.Context) {
+		router := newRouter(RequireRoles(), func(c *gin.Context) {
 			if v, ok := c.Get(string(constant.UserIDContextKey)); ok {
 				ginUserID = v.(string)
 			}
@@ -86,7 +85,7 @@ func TestRequireIdentity(t *testing.T) {
 
 	t.Run("aborts with 401 when X-User-Id is missing", func(t *testing.T) {
 		called := false
-		router := newRouter(RequireIdentity(), func(c *gin.Context) {
+		router := newRouter(RequireRoles(), func(c *gin.Context) {
 			called = true
 			c.Status(http.StatusOK)
 		})
@@ -113,7 +112,7 @@ func TestRequireIdentity(t *testing.T) {
 
 	t.Run("aborts with 401 when X-User-Id is empty string", func(t *testing.T) {
 		called := false
-		router := newRouter(RequireIdentity(), func(c *gin.Context) {
+		router := newRouter(RequireRoles(string(constant.RoleAdmin)), func(c *gin.Context) {
 			called = true
 			c.Status(http.StatusOK)
 		})
@@ -139,16 +138,16 @@ func TestRequireIdentity(t *testing.T) {
 		}
 	})
 
-	t.Run("passes with no X-User-Roles header (empty roles)", func(t *testing.T) {
-		var capturedRoles []string
-
-		router := newRouter(RequireIdentity(), func(c *gin.Context) {
-			capturedRoles, _ = helper.UserRolesFromContext(c.Request.Context())
+	t.Run("passes when user has a required role", func(t *testing.T) {
+		called := false
+		router := newRouter(RequireRoles(string(constant.RoleAdmin), string(constant.RoleCreditOfficer)), func(c *gin.Context) {
+			called = true
 			c.Status(http.StatusOK)
 		})
 
 		req := httptest.NewRequest(http.MethodGet, "/test", nil)
 		req.Header.Set(constant.UserIDHeader, "user-1")
+		req.Header.Set(constant.UserRolesHeader, string(constant.RoleCustomer)+","+string(constant.RoleAdmin))
 
 		w := httptest.NewRecorder()
 		router.ServeHTTP(w, req)
@@ -156,8 +155,67 @@ func TestRequireIdentity(t *testing.T) {
 		if w.Code != http.StatusOK {
 			t.Errorf("expected 200, got %d", w.Code)
 		}
-		if len(capturedRoles) != 0 {
-			t.Errorf("expected empty roles, got %v", capturedRoles)
+		if !called {
+			t.Error("downstream handler should have been called")
+		}
+	})
+
+	t.Run("aborts with 403 when user lacks required roles", func(t *testing.T) {
+		called := false
+		router := newRouter(RequireRoles(string(constant.RoleAdmin)), func(c *gin.Context) {
+			called = true
+			c.Status(http.StatusOK)
+		})
+
+		req := httptest.NewRequest(http.MethodGet, "/test", nil)
+		req.Header.Set(constant.UserIDHeader, "user-2")
+		req.Header.Set(constant.UserRolesHeader, string(constant.RoleCustomer))
+
+		w := httptest.NewRecorder()
+		router.ServeHTTP(w, req)
+
+		if w.Code != http.StatusForbidden {
+			t.Errorf("expected 403, got %d", w.Code)
+		}
+		if called {
+			t.Error("downstream handler must not be called when roles do not match")
+		}
+
+		var errResp errors.ErrorResponse
+		if err := json.Unmarshal(w.Body.Bytes(), &errResp); err != nil {
+			t.Fatalf("failed to decode response JSON: %v", err)
+		}
+		if errResp.Code != string(constant.Forbidden) {
+			t.Errorf("expected code Forbidden, got %q", errResp.Code)
+		}
+	})
+
+	t.Run("aborts with 403 when user has no roles at all", func(t *testing.T) {
+		called := false
+		router := newRouter(RequireRoles(string(constant.RoleAdmin)), func(c *gin.Context) {
+			called = true
+			c.Status(http.StatusOK)
+		})
+
+		req := httptest.NewRequest(http.MethodGet, "/test", nil)
+		req.Header.Set(constant.UserIDHeader, "user-3")
+
+		w := httptest.NewRecorder()
+		router.ServeHTTP(w, req)
+
+		if w.Code != http.StatusForbidden {
+			t.Errorf("expected 403, got %d", w.Code)
+		}
+		if called {
+			t.Error("downstream handler must not be called when roles do not match")
+		}
+
+		var errResp errors.ErrorResponse
+		if err := json.Unmarshal(w.Body.Bytes(), &errResp); err != nil {
+			t.Fatalf("failed to decode response JSON: %v", err)
+		}
+		if errResp.Code != string(constant.Forbidden) {
+			t.Errorf("expected code Forbidden, got %q", errResp.Code)
 		}
 	})
 }
