@@ -26,22 +26,22 @@ func TestRecovery_HandlesPanics(t *testing.T) {
 		{
 			name:     "panic with string",
 			panicVal: "something went wrong",
-			wantBody: map[string]any{"error": "Internal Server Error"},
+			wantBody: map[string]any{"code": "INTERNAL_ERROR", "message": "Internal server error occurred"},
 		},
 		{
 			name:     "panic with error value",
 			panicVal: errors.New("nil pointer dereference"),
-			wantBody: map[string]any{"error": "Internal Server Error"},
+			wantBody: map[string]any{"code": "INTERNAL_ERROR", "message": "Internal server error occurred"},
 		},
 		{
 			name:     "panic with integer",
 			panicVal: 42,
-			wantBody: map[string]any{"error": "Internal Server Error"},
+			wantBody: map[string]any{"code": "INTERNAL_ERROR", "message": "Internal server error occurred"},
 		},
 		{
 			name:     "panic with nil",
 			panicVal: nil,
-			wantBody: map[string]any{"error": "Internal Server Error"},
+			wantBody: map[string]any{"code": "INTERNAL_ERROR", "message": "Internal server error occurred"},
 		},
 	}
 
