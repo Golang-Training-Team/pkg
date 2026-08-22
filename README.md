@@ -143,8 +143,8 @@ Example JSON Response:
   "code": "VALIDATION_ERROR",
   "message": "Validation failed",
   "details": {
-    "Email": "Email must be a valid email address",
-    "Password": "Password must be at least 6 characters long"
+    "email": "email must be a valid email address",
+    "password": "password must be at least 6 characters long"
   }
 }
 ```

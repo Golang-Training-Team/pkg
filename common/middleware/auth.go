@@ -1,6 +1,8 @@
 package middleware
 
 import (
+	"strings"
+
 	"github.com/Golang-Training-Team/pkg/common/constant"
 	"github.com/Golang-Training-Team/pkg/common/errors"
 	"github.com/Golang-Training-Team/pkg/common/helper"
@@ -17,7 +19,7 @@ RequireRoles returns a Gin middleware combining identity authentication and role
 */
 func RequireRoles(roles ...string) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		userID := c.GetHeader(constant.UserIDHeader)
+		userID := strings.TrimSpace(c.GetHeader(constant.UserIDHeader))
 		if userID == "" {
 			err := errors.Unauthorized("User is not authenticated")
 			c.AbortWithStatusJSON(err.StatusCode(), err)

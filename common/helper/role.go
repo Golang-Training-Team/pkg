@@ -23,6 +23,7 @@ func ParseRoles(raw string) []string {
 		if err := json.Unmarshal([]byte(trimmed), &jsonRoles); err == nil {
 			return sanitizeRoles(jsonRoles)
 		}
+		trimmed = trimmed[1 : len(trimmed)-1]
 	}
 
 	parts := strings.Split(trimmed, ",")

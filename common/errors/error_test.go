@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"reflect"
+	"strings"
 	"testing"
 
 	"github.com/Golang-Training-Team/pkg/common/constant"
@@ -11,9 +13,9 @@ import (
 )
 
 type sampleRequest struct {
-	Email    string `validate:"required,email"`
-	Password string `validate:"required,min=6"`
-	Age      int    `validate:"gte=18"`
+	Email    string `json:"email" validate:"required,email"`
+	Password string `json:"password" validate:"required,min=6"`
+	Age      int    `json:"age" validate:"gte=18"`
 }
 
 func TestErrorConstructors(t *testing.T) {
@@ -160,6 +162,13 @@ func TestErrorConstructors(t *testing.T) {
 
 	t.Run("FromGinValidation", func(t *testing.T) {
 		validate := validator.New()
+		validate.RegisterTagNameFunc(func(fld reflect.StructField) string {
+			name := strings.SplitN(fld.Tag.Get("json"), ",", 2)[0]
+			if name == "-" {
+				return ""
+			}
+			return name
+		})
 		req := sampleRequest{Email: "invalid-email", Password: "123", Age: 15}
 		valErr := validate.Struct(req)
 
@@ -178,14 +187,14 @@ func TestErrorConstructors(t *testing.T) {
 		if !ok {
 			t.Fatalf("expected map[string]string details, got %T", err.Details)
 		}
-		if fieldErrors["Email"] != "Email must be a valid email address" {
-			t.Errorf("unexpected Email message: %q", fieldErrors["Email"])
+		if fieldErrors["email"] != "email must be a valid email address" {
+			t.Errorf("unexpected email message: %q", fieldErrors["email"])
 		}
-		if fieldErrors["Password"] != "Password must be at least 6 characters long" {
-			t.Errorf("unexpected Password message: %q", fieldErrors["Password"])
+		if fieldErrors["password"] != "password must be at least 6 characters long" {
+			t.Errorf("unexpected password message: %q", fieldErrors["password"])
 		}
-		if fieldErrors["Age"] != "Age must be greater than or equal to 18" {
-			t.Errorf("unexpected Age message: %q", fieldErrors["Age"])
+		if fieldErrors["age"] != "age must be greater than or equal to 18" {
+			t.Errorf("unexpected age message: %q", fieldErrors["age"])
 		}
 
 		// Test non-validator error
