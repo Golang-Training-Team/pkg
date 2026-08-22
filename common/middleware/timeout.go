@@ -2,15 +2,14 @@ package middleware
 
 import (
 	"context"
+	"encoding/json"
 	"net/http"
 	"sync"
 	"time"
 
+	"github.com/Golang-Training-Team/pkg/common/errors"
 	"github.com/gin-gonic/gin"
 )
-
-// Pre-serialized 504 JSON body allocated once at package level to avoid allocations.
-var timeoutJSON = []byte(`{"error":"Gateway Timeout","message":"request deadline exceeded"}`)
 
 // Timeout returns a Gin middleware that enforces a request deadline.
 // Downstream handlers run in a separate goroutine. If the deadline is exceeded,
@@ -46,10 +45,12 @@ func Timeout(duration time.Duration) gin.HandlerFunc {
 			c.Abort()
 
 			// Write directly to underlying ResponseWriter to bypass tw's discard filter.
+			apiErr := errors.InternalServerError()
+			body, _ := json.Marshal(apiErr)
 			dst := tw.ResponseWriter
 			dst.Header().Set("Content-Type", "application/json; charset=utf-8")
-			dst.WriteHeader(http.StatusGatewayTimeout)
-			_, _ = dst.Write(timeoutJSON)
+			dst.WriteHeader(apiErr.StatusCode())
+			_, _ = dst.Write(body)
 		}
 	}
 }
