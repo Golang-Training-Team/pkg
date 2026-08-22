@@ -2,9 +2,9 @@ package middleware
 
 import (
 	"fmt"
-	"net/http"
 	"runtime/debug"
 
+	"github.com/Golang-Training-Team/pkg/common/errors"
 	"github.com/Golang-Training-Team/pkg/common/logger"
 	"github.com/gin-gonic/gin"
 )
@@ -23,9 +23,8 @@ func Recovery() gin.HandlerFunc {
 					"stack", string(stack),
 				)
 
-				c.AbortWithStatusJSON(http.StatusInternalServerError, gin.H{
-					"error": "Internal Server Error",
-				})
+				apiErr := errors.InternalServerError()
+				c.AbortWithStatusJSON(apiErr.StatusCode(), apiErr)
 			}
 		}()
 
