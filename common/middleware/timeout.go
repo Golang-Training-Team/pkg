@@ -45,7 +45,7 @@ func Timeout(duration time.Duration) gin.HandlerFunc {
 			c.Abort()
 
 			// Write directly to underlying ResponseWriter to bypass tw's discard filter.
-			apiErr := errors.InternalServerError()
+			apiErr := errors.GatewayTimeout()
 			body, _ := json.Marshal(apiErr)
 			dst := tw.ResponseWriter
 			dst.Header().Set("Content-Type", "application/json; charset=utf-8")
