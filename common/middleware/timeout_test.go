@@ -85,17 +85,17 @@ func TestTimeout_SlowHandlerReturns504(t *testing.T) {
 			name:       "handler exceeds deadline by 20x",
 			delay:      2 * time.Second,
 			timeout:    100 * time.Millisecond,
-			wantStatus: http.StatusInternalServerError,
-			wantCode:   "INTERNAL_ERROR",
-			wantMsg:    "Internal server error occurred",
+			wantStatus: http.StatusGatewayTimeout,
+			wantCode:   "GATEWAY_TIMEOUT",
+			wantMsg:    "Request timed out",
 		},
 		{
 			name:       "handler 10x over deadline",
 			delay:      1 * time.Second,
 			timeout:    100 * time.Millisecond,
-			wantStatus: http.StatusInternalServerError,
-			wantCode:   "INTERNAL_ERROR",
-			wantMsg:    "Internal server error occurred",
+			wantStatus: http.StatusGatewayTimeout,
+			wantCode:   "GATEWAY_TIMEOUT",
+			wantMsg:    "Request timed out",
 		},
 	}
 
@@ -184,7 +184,7 @@ func TestTimeout_ConcurrentRequests_NoRaceConditions(t *testing.T) {
 			w := httptest.NewRecorder()
 			r.ServeHTTP(w, req)
 
-			if w.Code == http.StatusInternalServerError {
+			if w.Code == http.StatusGatewayTimeout {
 				timeoutCount.Add(1)
 			}
 		}()
@@ -246,8 +246,8 @@ func TestTimeout_ZeroDurationTimesOutImmediately(t *testing.T) {
 
 	// With zero timeout, the handler's goroutine and the select race.
 	// We accept either 200 (handler won the race) or 504 (timeout won).
-	if w.Code != http.StatusOK && w.Code != http.StatusInternalServerError {
-		t.Errorf("status = %d, want 200 or 500", w.Code)
+	if w.Code != http.StatusOK && w.Code != http.StatusGatewayTimeout {
+		t.Errorf("status = %d, want 200 or 504", w.Code)
 	}
 }
 
@@ -264,8 +264,8 @@ func TestTimeout_504ResponseIsJSON(t *testing.T) {
 	w := httptest.NewRecorder()
 	r.ServeHTTP(w, req)
 
-	if w.Code != http.StatusInternalServerError {
-		t.Fatalf("status = %d, want 500", w.Code)
+	if w.Code != http.StatusGatewayTimeout {
+		t.Fatalf("status = %d, want 504", w.Code)
 	}
 
 	ct := w.Header().Get("Content-Type")
@@ -275,13 +275,13 @@ func TestTimeout_504ResponseIsJSON(t *testing.T) {
 
 	var body map[string]any
 	if err := json.Unmarshal(w.Body.Bytes(), &body); err != nil {
-		t.Fatalf("unmarshal 500 body: %v", err)
+		t.Fatalf("unmarshal 504 body: %v", err)
 	}
-	if body["code"] != "INTERNAL_ERROR" {
-		t.Errorf("code = %v, want 'INTERNAL_ERROR'", body["code"])
+	if body["code"] != "GATEWAY_TIMEOUT" {
+		t.Errorf("code = %v, want 'GATEWAY_TIMEOUT'", body["code"])
 	}
-	if body["message"] != "Internal server error occurred" {
-		t.Errorf("message = %v, want 'Internal server error occurred'", body["message"])
+	if body["message"] != "Request timed out" {
+		t.Errorf("message = %v, want 'Request timed out'", body["message"])
 	}
 }
 
@@ -301,8 +301,8 @@ func TestTimeout_LateHandlerDoesNotWriteToResponse(t *testing.T) {
 	w := httptest.NewRecorder()
 	r.ServeHTTP(w, req)
 
-	if w.Code != http.StatusInternalServerError {
-		t.Errorf("status = %d, want 500", w.Code)
+	if w.Code != http.StatusGatewayTimeout {
+		t.Errorf("status = %d, want 504", w.Code)
 	}
 
 	// Body should be the timeout error, not the late handler's response
@@ -310,8 +310,8 @@ func TestTimeout_LateHandlerDoesNotWriteToResponse(t *testing.T) {
 	if err := json.Unmarshal(w.Body.Bytes(), &body); err != nil {
 		t.Fatalf("unmarshal: %v", err)
 	}
-	if body["code"] != "INTERNAL_ERROR" {
-		t.Errorf("code = %v, want 'INTERNAL_ERROR'", body["code"])
+	if body["code"] != "GATEWAY_TIMEOUT" {
+		t.Errorf("code = %v, want 'GATEWAY_TIMEOUT'", body["code"])
 	}
 	if body["late"] == true {
 		t.Error("late handler body leaked into response")
