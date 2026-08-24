@@ -111,6 +111,15 @@ func InternalServerError() *ErrorResponse {
 	}
 }
 
+// GatewayTimeout (504) creates an error response when the server did not respond in time.
+func GatewayTimeout() *ErrorResponse {
+	return &ErrorResponse{
+		HTTPStatus: http.StatusGatewayTimeout,
+		Code:       string(constant.GatewayTimeout),
+		Message:    "Request timed out",
+	}
+}
+
 // ValidationError (400) creates an error response with custom validation details.
 func ValidationError(details interface{}) *ErrorResponse {
 	return &ErrorResponse{

@@ -20,6 +20,8 @@ const (
 	Conflict ErrorCode = "CONFLICT"
 
 	TooManyRequests ErrorCode = "TOO_MANY_REQUESTS"
+
+	GatewayTimeout ErrorCode = "GATEWAY_TIMEOUT"
 )
 
 // ErrorCodeToHTTPStatus maps each ErrorCode to its corresponding HTTP status code.
@@ -32,4 +34,5 @@ var ErrorCodeToHTTPStatus = map[ErrorCode]int{
 	ValidationError:     http.StatusBadRequest,
 	Conflict:            http.StatusConflict,
 	TooManyRequests:     http.StatusTooManyRequests,
+	GatewayTimeout:      http.StatusGatewayTimeout,
 }
