@@ -237,4 +237,33 @@ func TestErrorConstructors(t *testing.T) {
 			t.Errorf("expected nil details for 0 seconds, got %v", errZero.Details)
 		}
 	})
+
+	t.Run("GatewayTimeout", func(t *testing.T) {
+		err := GatewayTimeout()
+		if err.HTTPStatus != http.StatusGatewayTimeout {
+			t.Errorf("expected status %d, got %d", http.StatusGatewayTimeout, err.HTTPStatus)
+		}
+		if err.StatusCode() != http.StatusGatewayTimeout {
+			t.Errorf("expected StatusCode() %d, got %d", http.StatusGatewayTimeout, err.StatusCode())
+		}
+		if err.Code != string(constant.GatewayTimeout) {
+			t.Errorf("expected code %s, got %s", constant.GatewayTimeout, err.Code)
+		}
+		if err.Message != "Request timed out" {
+			t.Errorf("expected message 'Request timed out', got '%s'", err.Message)
+		}
+		if err.Error() != "Request timed out" {
+			t.Errorf("expected Error() 'Request timed out', got '%s'", err.Error())
+		}
+
+		// JSON serialization check
+		jsonBytes, jsonErr := json.Marshal(err)
+		if jsonErr != nil {
+			t.Fatalf("failed to marshal JSON: %v", jsonErr)
+		}
+		expectedJSON := `{"code":"GATEWAY_TIMEOUT","message":"Request timed out"}`
+		if string(jsonBytes) != expectedJSON {
+			t.Errorf("expected JSON %s, got %s", expectedJSON, string(jsonBytes))
+		}
+	})
 }
