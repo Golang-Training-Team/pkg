@@ -8,7 +8,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Golang-Training-Team/pkg/common/constant"
 	"github.com/go-playground/validator/v10"
 )
 
@@ -27,8 +26,8 @@ func TestErrorConstructors(t *testing.T) {
 		if err.StatusCode() != http.StatusNotFound {
 			t.Errorf("expected StatusCode() %d, got %d", http.StatusNotFound, err.StatusCode())
 		}
-		if err.Code != string(constant.NotFound) {
-			t.Errorf("expected code %s, got %s", constant.NotFound, err.Code)
+		if err.Code != string(ErrNotFound) {
+			t.Errorf("expected code %s, got %s", ErrNotFound, err.Code)
 		}
 		if err.Message != "User not found" {
 			t.Errorf("expected message 'User not found', got '%s'", err.Message)
@@ -49,8 +48,8 @@ func TestErrorConstructors(t *testing.T) {
 		if err.HTTPStatus != http.StatusBadRequest {
 			t.Errorf("expected status %d, got %d", http.StatusBadRequest, err.HTTPStatus)
 		}
-		if err.Code != string(constant.BadRequest) {
-			t.Errorf("expected code %s, got %s", constant.BadRequest, err.Code)
+		if err.Code != string(ErrBadRequest) {
+			t.Errorf("expected code %s, got %s", ErrBadRequest, err.Code)
 		}
 		if err.Message != "Invalid payload format" {
 			t.Errorf("expected message 'Invalid payload format', got '%s'", err.Message)
@@ -68,8 +67,8 @@ func TestErrorConstructors(t *testing.T) {
 		if err.HTTPStatus != http.StatusUnauthorized {
 			t.Errorf("expected status %d, got %d", http.StatusUnauthorized, err.HTTPStatus)
 		}
-		if err.Code != string(constant.Unauthorized) {
-			t.Errorf("expected code %s, got %s", constant.Unauthorized, err.Code)
+		if err.Code != string(ErrUnauthorized) {
+			t.Errorf("expected code %s, got %s", ErrUnauthorized, err.Code)
 		}
 		if err.Message != "Invalid email or password" {
 			t.Errorf("expected message 'Invalid email or password', got '%s'", err.Message)
@@ -97,8 +96,8 @@ func TestErrorConstructors(t *testing.T) {
 		if err.HTTPStatus != http.StatusForbidden {
 			t.Errorf("expected status %d, got %d", http.StatusForbidden, err.HTTPStatus)
 		}
-		if err.Code != string(constant.Forbidden) {
-			t.Errorf("expected code %s, got %s", constant.Forbidden, err.Code)
+		if err.Code != string(ErrForbidden) {
+			t.Errorf("expected code %s, got %s", ErrForbidden, err.Code)
 		}
 		if err.Message != "Access denied to admin resources" {
 			t.Errorf("expected message 'Access denied to admin resources', got '%s'", err.Message)
@@ -116,8 +115,8 @@ func TestErrorConstructors(t *testing.T) {
 		if err.HTTPStatus != http.StatusConflict {
 			t.Errorf("expected status %d, got %d", http.StatusConflict, err.HTTPStatus)
 		}
-		if err.Code != string(constant.Conflict) {
-			t.Errorf("expected code %s, got %s", constant.Conflict, err.Code)
+		if err.Code != string(ErrConflict) {
+			t.Errorf("expected code %s, got %s", ErrConflict, err.Code)
 		}
 		if err.Message != "Email already registered" {
 			t.Errorf("expected message 'Email already registered', got '%s'", err.Message)
@@ -135,8 +134,8 @@ func TestErrorConstructors(t *testing.T) {
 		if err.HTTPStatus != http.StatusInternalServerError {
 			t.Errorf("expected status %d, got %d", http.StatusInternalServerError, err.HTTPStatus)
 		}
-		if err.Code != string(constant.InternalServerError) {
-			t.Errorf("expected code %s, got %s", constant.InternalServerError, err.Code)
+		if err.Code != string(ErrInternal) {
+			t.Errorf("expected code %s, got %s", ErrInternal, err.Code)
 		}
 		if err.Message != "Internal server error occurred" {
 			t.Errorf("expected message 'Internal server error occurred', got '%s'", err.Message)
@@ -149,8 +148,8 @@ func TestErrorConstructors(t *testing.T) {
 		if err.HTTPStatus != http.StatusBadRequest {
 			t.Errorf("expected status %d, got %d", http.StatusBadRequest, err.HTTPStatus)
 		}
-		if err.Code != string(constant.ValidationError) {
-			t.Errorf("expected code %s, got %s", constant.ValidationError, err.Code)
+		if err.Code != string(ErrValidation) {
+			t.Errorf("expected code %s, got %s", ErrValidation, err.Code)
 		}
 		if err.Message != "Validation failed" {
 			t.Errorf("expected message 'Validation failed', got '%s'", err.Message)
@@ -176,8 +175,8 @@ func TestErrorConstructors(t *testing.T) {
 		if err.HTTPStatus != http.StatusBadRequest {
 			t.Errorf("expected status %d, got %d", http.StatusBadRequest, err.HTTPStatus)
 		}
-		if err.Code != string(constant.ValidationError) {
-			t.Errorf("expected code %s, got %s", constant.ValidationError, err.Code)
+		if err.Code != string(ErrValidation) {
+			t.Errorf("expected code %s, got %s", ErrValidation, err.Code)
 		}
 		if err.Message != "Validation failed" {
 			t.Errorf("expected message 'Validation failed', got '%s'", err.Message)
@@ -216,8 +215,8 @@ func TestErrorConstructors(t *testing.T) {
 		if err.HTTPStatus != http.StatusTooManyRequests {
 			t.Errorf("expected status %d, got %d", http.StatusTooManyRequests, err.HTTPStatus)
 		}
-		if err.Code != string(constant.TooManyRequests) {
-			t.Errorf("expected code %s, got %s", constant.TooManyRequests, err.Code)
+		if err.Code != string(ErrTooManyReqs) {
+			t.Errorf("expected code %s, got %s", ErrTooManyReqs, err.Code)
 		}
 		if err.Message != "Rate limit exceeded" {
 			t.Errorf("expected message 'Rate limit exceeded', got '%s'", err.Message)
@@ -246,8 +245,8 @@ func TestErrorConstructors(t *testing.T) {
 		if err.StatusCode() != http.StatusGatewayTimeout {
 			t.Errorf("expected StatusCode() %d, got %d", http.StatusGatewayTimeout, err.StatusCode())
 		}
-		if err.Code != string(constant.GatewayTimeout) {
-			t.Errorf("expected code %s, got %s", constant.GatewayTimeout, err.Code)
+		if err.Code != string(ErrGatewayTimeout) {
+			t.Errorf("expected code %s, got %s", ErrGatewayTimeout, err.Code)
 		}
 		if err.Message != "Request timed out" {
 			t.Errorf("expected message 'Request timed out', got '%s'", err.Message)
@@ -266,4 +265,77 @@ func TestErrorConstructors(t *testing.T) {
 			t.Errorf("expected JSON %s, got %s", expectedJSON, string(jsonBytes))
 		}
 	})
+}
+
+func TestFormatFieldError(t *testing.T) {
+	validate := validator.New()
+	validate.RegisterTagNameFunc(func(fld reflect.StructField) string {
+		name := strings.SplitN(fld.Tag.Get("json"), ",", 2)[0]
+		if name == "-" {
+			return ""
+		}
+		return name
+	})
+
+	type fullRequest struct {
+		Name     string `json:"name" validate:"required"`
+		Email    string `json:"email" validate:"email"`
+		Password string `json:"password" validate:"min=8"`
+		Age      int    `json:"age" validate:"gte=18,lte=120"`
+		Role     string `json:"role" validate:"oneof=admin customer"`
+		Bio      string `json:"bio" validate:"max=500"`
+		Custom   string `json:"custom" validate:"len=5"`
+		Username string `json:"username" validate:"alpha"`
+	}
+
+	tests := []struct {
+		name      string
+		field     string
+		wantMatch string
+	}{
+		{"required", "name", "name is required"},
+		{"email", "email", "email must be a valid email address"},
+		{"min", "password", "password must be at least 8 characters long"},
+		{"gte", "age", "age must be greater than or equal to 18"},
+		{"max", "bio", "bio must be at most 500 characters long"},
+		{"oneof", "role", "role must be one of [admin customer]"},
+		{"default with param", "custom", "custom failed validation on len (5)"},
+		{"default without param", "username", "username failed validation on alpha"},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			req := fullRequest{
+				Name:     "",
+				Email:    "bad",
+				Password: "short",
+				Age:      10,
+				Role:     "invalid",
+				Bio:      strings.Repeat("x", 501),
+				Custom:   "ab",
+				Username: "123",
+			}
+			valErr := validate.Struct(req)
+			var valErrs validator.ValidationErrors
+			if !errors.As(valErr, &valErrs) {
+				t.Fatalf("expected ValidationErrors, got %T", valErr)
+			}
+
+			var fe validator.FieldError
+			for _, e := range valErrs {
+				if e.Field() == tc.field {
+					fe = e
+					break
+				}
+			}
+			if fe == nil {
+				t.Fatalf("no validation error for field %q", tc.field)
+			}
+
+			got := formatFieldError(fe)
+			if got != tc.wantMatch {
+				t.Errorf("formatFieldError(%q) = %q, want %q", tc.field, got, tc.wantMatch)
+			}
+		})
+	}
 }

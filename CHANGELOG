@@ -2,6 +2,21 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.3.0] - 2026-08-26
+
+### Changed
+
+- **BREAKING**: Consolidated 5 packages (`constant`, `errors`, `helper`, `logger`, `middleware`) into 3 cohesive packages (`errors`, `logger`, `middleware`).
+- Moved error codes from `common/constant` into `common/errors` (`errors.ErrNotFound`, `errors.ErrBadRequest`, etc.).
+- Moved HTTP header constants, role constants, context keys, `ParseRoles`, and `HasAnyRole` from `common/constant` and `common/helper` into `common/middleware`.
+- Added `logger.WithUserRoles` / `logger.UserRolesFromContext` for user-role context propagation.
+- Enforced strict one-directional dependency: `middleware` → `logger` + `errors`; `errors` and `logger` have zero internal dependencies.
+
+### Removed
+
+- **BREAKING**: Deleted `common/constant` package — error codes now live in `common/errors`, headers/roles/context keys in `common/middleware`.
+- **BREAKING**: Deleted `common/helper` package — `ParseRoles`/`HasAnyRole` now live in `common/middleware`, context helpers in `common/logger`.
+
 ## [0.2.0] - 2026-08-20
 
 ### Added
