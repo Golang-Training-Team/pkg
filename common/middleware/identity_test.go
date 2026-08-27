@@ -1,6 +1,13 @@
 package middleware
 
-import "testing"
+import (
+	"context"
+	"net/http/httptest"
+	"testing"
+
+	"github.com/Golang-Training-Team/pkg/common/logger"
+	"github.com/gin-gonic/gin"
+)
 
 func TestParseRoles(t *testing.T) {
 	tests := []struct {
@@ -53,6 +60,210 @@ func TestHasAnyRole(t *testing.T) {
 			got := HasAnyRole(tc.roles, tc.required)
 			if got != tc.want {
 				t.Errorf("HasAnyRole(%v, %v) = %v, want %v", tc.roles, tc.required, got, tc.want)
+			}
+		})
+	}
+}
+
+func TestGetUserID(t *testing.T) {
+	tests := []struct {
+		name    string
+		setup   func(c *gin.Context)
+		wantID  string
+		wantOK  bool
+	}{
+		{
+			name: "user ID present",
+			setup: func(c *gin.Context) {
+				c.Set(UserIDContextKey, "user-123")
+			},
+			wantID: "user-123",
+			wantOK: true,
+		},
+		{
+			name:   "user ID missing",
+			setup:  func(c *gin.Context) {},
+			wantID: "",
+			wantOK: false,
+		},
+		{
+			name: "user ID wrong type",
+			setup: func(c *gin.Context) {
+				c.Set(UserIDContextKey, 42)
+			},
+			wantID: "",
+			wantOK: false,
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			w := httptest.NewRecorder()
+			c, _ := gin.CreateTestContext(w)
+			tc.setup(c)
+
+			gotID, gotOK := GetUserID(c)
+			if gotID != tc.wantID || gotOK != tc.wantOK {
+				t.Errorf("GetUserID() = (%q, %v), want (%q, %v)", gotID, gotOK, tc.wantID, tc.wantOK)
+			}
+		})
+	}
+}
+
+func TestGetUserRoles(t *testing.T) {
+	tests := []struct {
+		name      string
+		setup     func(c *gin.Context)
+		wantRoles []string
+		wantOK    bool
+	}{
+		{
+			name: "roles present",
+			setup: func(c *gin.Context) {
+				c.Set(UserRolesContextKey, []string{RoleAdmin, RoleCustomer})
+			},
+			wantRoles: []string{RoleAdmin, RoleCustomer},
+			wantOK:    true,
+		},
+		{
+			name:      "roles missing",
+			setup:     func(c *gin.Context) {},
+			wantRoles: nil,
+			wantOK:    false,
+		},
+		{
+			name: "roles wrong type",
+			setup: func(c *gin.Context) {
+				c.Set(UserRolesContextKey, "not-a-slice")
+			},
+			wantRoles: nil,
+			wantOK:    false,
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			w := httptest.NewRecorder()
+			c, _ := gin.CreateTestContext(w)
+			tc.setup(c)
+
+			gotRoles, gotOK := GetUserRoles(c)
+			if gotOK != tc.wantOK {
+				t.Errorf("GetUserRoles() ok = %v, want %v", gotOK, tc.wantOK)
+			}
+			if gotOK && len(gotRoles) != len(tc.wantRoles) {
+				t.Errorf("GetUserRoles() roles = %v, want %v", gotRoles, tc.wantRoles)
+			}
+		})
+	}
+}
+
+func TestGetIdentity(t *testing.T) {
+	tests := []struct {
+		name     string
+		setup    func(c *gin.Context)
+		wantID   string
+		wantOK   bool
+	}{
+		{
+			name: "full identity present",
+			setup: func(c *gin.Context) {
+				c.Set(UserIDContextKey, "user-456")
+				c.Set(UserRolesContextKey, []string{RoleCreditOfficer})
+			},
+			wantID: "user-456",
+			wantOK: true,
+		},
+		{
+			name: "user ID missing",
+			setup: func(c *gin.Context) {
+				c.Set(UserRolesContextKey, []string{RoleAdmin})
+			},
+			wantID: "",
+			wantOK: false,
+		},
+		{
+			name: "user ID present but roles missing",
+			setup: func(c *gin.Context) {
+				c.Set(UserIDContextKey, "user-789")
+			},
+			wantID: "user-789",
+			wantOK: true,
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			w := httptest.NewRecorder()
+			c, _ := gin.CreateTestContext(w)
+			tc.setup(c)
+
+			userID, _, ok := GetIdentity(c)
+			if ok != tc.wantOK {
+				t.Errorf("GetIdentity() ok = %v, want %v", ok, tc.wantOK)
+			}
+			if userID != tc.wantID {
+				t.Errorf("GetIdentity() userID = %q, want %q", userID, tc.wantID)
+			}
+		})
+	}
+}
+
+func TestUserIDFromContext(t *testing.T) {
+	tests := []struct {
+		name   string
+		ctx    context.Context
+		wantID string
+		wantOK bool
+	}{
+		{
+			name:   "user ID in context",
+			ctx:    logger.WithUserID(context.Background(), "ctx-user-1"),
+			wantID: "ctx-user-1",
+			wantOK: true,
+		},
+		{
+			name:   "user ID missing from context",
+			ctx:    context.Background(),
+			wantID: "",
+			wantOK: false,
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			gotID, gotOK := UserIDFromContext(tc.ctx)
+			if gotID != tc.wantID || gotOK != tc.wantOK {
+				t.Errorf("UserIDFromContext() = (%q, %v), want (%q, %v)", gotID, gotOK, tc.wantID, tc.wantOK)
+			}
+		})
+	}
+}
+
+func TestUserRolesFromContext(t *testing.T) {
+	tests := []struct {
+		name      string
+		ctx       context.Context
+		wantRoles []string
+		wantOK    bool
+	}{
+		{
+			name:      "roles in context",
+			ctx:       logger.WithUserRoles(context.Background(), []string{RoleAdmin, RoleCustomer}),
+			wantRoles: []string{RoleAdmin, RoleCustomer},
+			wantOK:    true,
+		},
+		{
+			name:      "roles missing from context",
+			ctx:       context.Background(),
+			wantRoles: nil,
+			wantOK:    false,
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			gotRoles, gotOK := UserRolesFromContext(tc.ctx)
+			if gotOK != tc.wantOK {
+				t.Errorf("UserRolesFromContext() ok = %v, want %v", gotOK, tc.wantOK)
+			}
+			if gotOK && len(gotRoles) != len(tc.wantRoles) {
+				t.Errorf("UserRolesFromContext() roles = %v, want %v", gotRoles, tc.wantRoles)
 			}
 		})
 	}
