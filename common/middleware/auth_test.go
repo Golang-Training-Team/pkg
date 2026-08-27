@@ -27,8 +27,8 @@ func TestRequireRoles(t *testing.T) {
 		var capturedRoles []string
 
 		router := newRouter(RequireRoles(), func(c *gin.Context) {
-		capturedUserID, _ = logger.UserIDFromContext(c.Request.Context())
-		capturedRoles, _ = logger.UserRolesFromContext(c.Request.Context())
+			capturedUserID, _ = logger.UserIDFromContext(c.Request.Context())
+			capturedRoles, _ = logger.UserRolesFromContext(c.Request.Context())
 			c.Status(http.StatusOK)
 		})
 
@@ -55,10 +55,10 @@ func TestRequireRoles(t *testing.T) {
 		var ginRoles []string
 
 		router := newRouter(RequireRoles(), func(c *gin.Context) {
-			if v, ok := c.Get(userIDContextKey); ok {
+			if v, ok := c.Get(UserIDContextKey); ok {
 				ginUserID = v.(string)
 			}
-			if v, ok := c.Get(userRolesContextKey); ok {
+			if v, ok := c.Get(UserRolesContextKey); ok {
 				ginRoles = v.([]string)
 			}
 			c.Status(http.StatusOK)

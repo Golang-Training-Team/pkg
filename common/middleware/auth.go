@@ -27,8 +27,8 @@ func RequireRoles(roles ...string) gin.HandlerFunc {
 
 		userRoles := ParseRoles(c.GetHeader(UserRolesHeader))
 
-		c.Set(userIDContextKey, userID)
-		c.Set(userRolesContextKey, userRoles)
+		c.Set(UserIDContextKey, userID)
+		c.Set(UserRolesContextKey, userRoles)
 
 		ctx := logger.WithUserID(c.Request.Context(), userID)
 		ctx = logger.WithUserRoles(ctx, userRoles)

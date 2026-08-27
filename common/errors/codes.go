@@ -30,3 +30,10 @@ var errorCodeToHTTPStatus = map[ErrorCode]int{
 	ErrTooManyReqs:    http.StatusTooManyRequests,
 	ErrGatewayTimeout: http.StatusGatewayTimeout,
 }
+
+// HTTPStatus returns the HTTP status code for the given ErrorCode.
+// The second return value is true if the code is known, false otherwise.
+func HTTPStatus(code ErrorCode) (int, bool) {
+	status, ok := errorCodeToHTTPStatus[code]
+	return status, ok
+}

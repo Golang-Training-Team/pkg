@@ -339,3 +339,33 @@ func TestFormatFieldError(t *testing.T) {
 		})
 	}
 }
+
+func TestHTTPStatus(t *testing.T) {
+	tests := []struct {
+		code       ErrorCode
+		wantStatus int
+		wantOK     bool
+	}{
+		{ErrInternal, http.StatusInternalServerError, true},
+		{ErrNotFound, http.StatusNotFound, true},
+		{ErrUnauthorized, http.StatusUnauthorized, true},
+		{ErrForbidden, http.StatusForbidden, true},
+		{ErrBadRequest, http.StatusBadRequest, true},
+		{ErrValidation, http.StatusBadRequest, true},
+		{ErrConflict, http.StatusConflict, true},
+		{ErrTooManyReqs, http.StatusTooManyRequests, true},
+		{ErrGatewayTimeout, http.StatusGatewayTimeout, true},
+		{ErrorCode("UNKNOWN_CODE"), 0, false},
+	}
+	for _, tc := range tests {
+		t.Run(string(tc.code), func(t *testing.T) {
+			gotStatus, gotOK := HTTPStatus(tc.code)
+			if gotOK != tc.wantOK {
+				t.Errorf("HTTPStatus(%q): expected ok=%v, got %v", tc.code, tc.wantOK, gotOK)
+			}
+			if gotStatus != tc.wantStatus {
+				t.Errorf("HTTPStatus(%q): expected status %d, got %d", tc.code, tc.wantStatus, gotStatus)
+			}
+		})
+	}
+}
