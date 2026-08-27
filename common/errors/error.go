@@ -7,7 +7,6 @@ import (
 	"reflect"
 	"strings"
 
-	"github.com/Golang-Training-Team/pkg/common/constant"
 	"github.com/gin-gonic/gin/binding"
 	"github.com/go-playground/validator/v10"
 )
@@ -49,7 +48,7 @@ func NotFound(message string) *ErrorResponse {
 	}
 	return &ErrorResponse{
 		HTTPStatus: http.StatusNotFound,
-		Code:       string(constant.NotFound),
+		Code:       string(ErrNotFound),
 		Message:    message,
 	}
 }
@@ -61,7 +60,7 @@ func BadRequest(message string) *ErrorResponse {
 	}
 	return &ErrorResponse{
 		HTTPStatus: http.StatusBadRequest,
-		Code:       string(constant.BadRequest),
+		Code:       string(ErrBadRequest),
 		Message:    message,
 	}
 }
@@ -73,7 +72,7 @@ func Unauthorized(message string) *ErrorResponse {
 	}
 	return &ErrorResponse{
 		HTTPStatus: http.StatusUnauthorized,
-		Code:       string(constant.Unauthorized),
+		Code:       string(ErrUnauthorized),
 		Message:    message,
 	}
 }
@@ -85,7 +84,7 @@ func Forbidden(message string) *ErrorResponse {
 	}
 	return &ErrorResponse{
 		HTTPStatus: http.StatusForbidden,
-		Code:       string(constant.Forbidden),
+		Code:       string(ErrForbidden),
 		Message:    message,
 	}
 }
@@ -97,7 +96,7 @@ func Conflict(message string) *ErrorResponse {
 	}
 	return &ErrorResponse{
 		HTTPStatus: http.StatusConflict,
-		Code:       string(constant.Conflict),
+		Code:       string(ErrConflict),
 		Message:    message,
 	}
 }
@@ -106,7 +105,7 @@ func Conflict(message string) *ErrorResponse {
 func InternalServerError() *ErrorResponse {
 	return &ErrorResponse{
 		HTTPStatus: http.StatusInternalServerError,
-		Code:       string(constant.InternalServerError),
+		Code:       string(ErrInternal),
 		Message:    "Internal server error occurred",
 	}
 }
@@ -115,7 +114,7 @@ func InternalServerError() *ErrorResponse {
 func GatewayTimeout() *ErrorResponse {
 	return &ErrorResponse{
 		HTTPStatus: http.StatusGatewayTimeout,
-		Code:       string(constant.GatewayTimeout),
+		Code:       string(ErrGatewayTimeout),
 		Message:    "Request timed out",
 	}
 }
@@ -124,7 +123,7 @@ func GatewayTimeout() *ErrorResponse {
 func ValidationError(details interface{}) *ErrorResponse {
 	return &ErrorResponse{
 		HTTPStatus: http.StatusBadRequest,
-		Code:       string(constant.ValidationError),
+		Code:       string(ErrValidation),
 		Message:    "Validation failed",
 		Details:    details,
 	}
@@ -144,7 +143,7 @@ func FromGinValidation(err error) *ErrorResponse {
 		}
 		return &ErrorResponse{
 			HTTPStatus: http.StatusBadRequest,
-			Code:       string(constant.ValidationError),
+			Code:       string(ErrValidation),
 			Message:    "Validation failed",
 			Details:    details,
 		}
@@ -152,7 +151,7 @@ func FromGinValidation(err error) *ErrorResponse {
 
 	return &ErrorResponse{
 		HTTPStatus: http.StatusBadRequest,
-		Code:       string(constant.ValidationError),
+		Code:       string(ErrValidation),
 		Message:    "Validation failed",
 		Details:    err.Error(),
 	}
@@ -168,7 +167,7 @@ func TooManyRequests(seconds int) *ErrorResponse {
 	}
 	return &ErrorResponse{
 		HTTPStatus: http.StatusTooManyRequests,
-		Code:       string(constant.TooManyRequests),
+		Code:       string(ErrTooManyReqs),
 		Message:    "Rate limit exceeded",
 		Details:    details,
 	}

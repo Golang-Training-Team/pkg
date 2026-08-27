@@ -3,9 +3,11 @@ package middleware
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/Golang-Training-Team/pkg/common/logger"
@@ -50,16 +52,16 @@ func parseLogRecords(t *testing.T, data []byte) []map[string]any {
 
 func TestRequestLogger_EmitsAllFields(t *testing.T) {
 	tests := []struct {
-		name           string
-		method         string
-		path           string
-		handlerStatus  int
-		correlationID  string
-		requestSource  string
-		userAgent      string
-		forwardedFor   string
-		wantStatus     int
-		wantErrField   bool
+		name          string
+		method        string
+		path          string
+		handlerStatus int
+		correlationID string
+		requestSource string
+		userAgent     string
+		forwardedFor  string
+		wantStatus    int
+		wantErrField  bool
 	}{
 		{
 			name:          "GET 200 with full context",
@@ -215,7 +217,7 @@ func TestRequestLogger_ErrorFieldWhenHandlerReportsError(t *testing.T) {
 	r.Use(RequestLogger())
 
 	r.GET("/err", func(c *gin.Context) {
-		_ = c.Error(gin.Error{Err: assertErr("something broke"), Type: gin.ErrorTypePrivate})
+		_ = c.Error(gin.Error{Err: errors.New("something broke"), Type: gin.ErrorTypePrivate})
 		c.Status(http.StatusInternalServerError)
 	})
 
@@ -239,7 +241,7 @@ func TestRequestLogger_ErrorFieldWhenHandlerReportsError(t *testing.T) {
 	if !ok || errVal == "" {
 		t.Errorf("error field missing or empty: %v", records[0]["error"])
 	}
-	if !containsSubstring(errVal, "something broke") {
+	if !strings.Contains(errVal, "something broke") {
 		t.Errorf("error = %q, want to contain %q", errVal, "something broke")
 	}
 }
@@ -276,25 +278,4 @@ func TestRequestLogger_MultipleRequestsEmitSeparateRecords(t *testing.T) {
 	if got, _ := records[1]["path"].(string); got != "/b" {
 		t.Errorf("record[1].path = %q, want /b", got)
 	}
-}
-
-// ---------------------------------------------------------------------------
-// helpers local to this file
-// ---------------------------------------------------------------------------
-
-type assertErr string
-
-func (e assertErr) Error() string { return string(e) }
-
-func containsSubstring(s, sub string) bool {
-	return len(s) >= len(sub) && (s == sub || len(s) > 0 && containsAt(s, sub))
-}
-
-func containsAt(s, sub string) bool {
-	for i := 0; i+len(sub) <= len(s); i++ {
-		if s[i:i+len(sub)] == sub {
-			return true
-		}
-	}
-	return false
 }
