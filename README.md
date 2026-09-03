@@ -74,8 +74,8 @@ source file/line information.
 
 ### Common Constants
 
-- **HTTP Headers**: `constant.UserIDHeader` (`"X-User-Id"`), `constant.UserRolesHeader` (`"X-User-Roles"`)
-- **Context Keys**: `constant.UserIDContextKey` (`"user_id"`), `constant.UserRolesContextKey` (`"user_roles"`)
+- **HTTP Headers**: `constant.UserIDHeader` (`"X-User-Id"`), `constant.UserRolesHeader` (`"X-User-Roles"`), `constant.UserEmailHeader` (`"X-User-Email"`)
+- **Context Keys**: `constant.UserIDContextKey` (`"user_id"`), `constant.UserRolesContextKey` (`"user_roles"`), `constant.UserEmailContextKey` (`"user_email"`)
 - **Roles**: `constant.RoleCustomer` (`"customer"`), `constant.RoleCreditOfficer` (`"credit_officer"`), `constant.RoleOperations` (`"operations"`), `constant.RoleAdmin` (`"admin"`)
 
 ## Standardized Error Handling
@@ -159,6 +159,7 @@ Combined middleware that handles identity validation, role parsing, context inje
 
 - Checks for `X-User-Id` header. If missing or empty, aborts with **HTTP 401 Unauthorized** (`errors.Unauthorized("User is not authenticated")`).
 - Parses `X-User-Roles` header and sets user ID and roles in both Gin context (`c.Set`) and request context (`c.Request.Context()`).
+- Trims the optional trusted `X-User-Email` header and, when non-empty, sets it in both Gin and request contexts. Its absence does not change generic authentication or authorization behavior.
 - If required roles are provided (`roles ...string`) and the user lacks all specified roles, aborts with **HTTP 403 Forbidden** (`errors.Forbidden("User does not have required permission")`).
 
 ```go
@@ -169,8 +170,9 @@ protected := r.Group("/api", middleware.RequireRoles())
 {
 	protected.GET("/profile", func(c *gin.Context) {
 		userID, _ := helper.UserIDFromContext(c.Request.Context())
+		userEmail, _ := helper.UserEmailFromContext(c.Request.Context())
 		roles, _ := helper.UserRolesFromContext(c.Request.Context())
-		c.JSON(http.StatusOK, gin.H{"user_id": userID, "roles": roles})
+		c.JSON(http.StatusOK, gin.H{"user_id": userID, "user_email": userEmail, "roles": roles})
 	})
 }
 
@@ -194,6 +196,7 @@ opsGroup := r.Group("/ops", middleware.RequireRoles(constant.RoleAdmin, constant
 ```go
 // Extract user identity from context
 userID, ok := helper.UserIDFromContext(ctx)
+userEmail, ok := helper.UserEmailFromContext(ctx)
 roles, ok := helper.UserRolesFromContext(ctx)
 
 // Role validation helpers

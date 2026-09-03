@@ -27,12 +27,17 @@ func RequireRoles(roles ...string) gin.HandlerFunc {
 		}
 
 		userRoles := helper.ParseRoles(c.GetHeader(constant.UserRolesHeader))
+		userEmail := strings.TrimSpace(c.GetHeader(constant.UserEmailHeader))
 
 		c.Set(string(constant.UserIDContextKey), userID)
 		c.Set(string(constant.UserRolesContextKey), userRoles)
 
 		ctx := helper.WithUserID(c.Request.Context(), userID)
 		ctx = helper.WithUserRoles(ctx, userRoles)
+		if userEmail != "" {
+			c.Set(string(constant.UserEmailContextKey), userEmail)
+			ctx = helper.WithUserEmail(ctx, userEmail)
+		}
 		c.Request = c.Request.WithContext(ctx)
 
 		if len(roles) > 0 && !helper.HasAnyRole(userRoles, roles) {

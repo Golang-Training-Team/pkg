@@ -33,6 +33,32 @@ func TestWithUserIDAndUserIDFromContext(t *testing.T) {
 	})
 }
 
+func TestWithUserEmailAndUserEmailFromContext(t *testing.T) {
+	t.Run("stores and retrieves user email", func(t *testing.T) {
+		ctx := WithUserEmail(context.Background(), "user@example.com")
+		got, ok := UserEmailFromContext(ctx)
+		if !ok {
+			t.Fatal("expected UserEmailFromContext to return true")
+		}
+		if got != "user@example.com" {
+			t.Errorf("expected user email %q, got %q", "user@example.com", got)
+		}
+	})
+
+	t.Run("returns false when user email not set", func(t *testing.T) {
+		if _, ok := UserEmailFromContext(context.Background()); ok {
+			t.Error("expected UserEmailFromContext to return false for empty context")
+		}
+	})
+
+	t.Run("returns false for empty user email value", func(t *testing.T) {
+		ctx := WithUserEmail(context.Background(), "")
+		if _, ok := UserEmailFromContext(ctx); ok {
+			t.Error("expected UserEmailFromContext to return false for empty string")
+		}
+	})
+}
+
 func TestWithUserRolesAndUserRolesFromContext(t *testing.T) {
 	t.Run("stores and retrieves roles", func(t *testing.T) {
 		ctx := WithUserRoles(context.Background(), []string{string(constant.RoleAdmin), string(constant.RoleCustomer)})

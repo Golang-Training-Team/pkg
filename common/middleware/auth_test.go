@@ -23,6 +23,62 @@ func newRouter(handlers ...gin.HandlerFunc) *gin.Engine {
 }
 
 func TestRequireRoles(t *testing.T) {
+	t.Run("injects trimmed optional X-User-Email into request and Gin contexts", func(t *testing.T) {
+		var requestEmail string
+		var ginEmail string
+
+		router := newRouter(RequireRoles(), func(c *gin.Context) {
+			requestEmail, _ = helper.UserEmailFromContext(c.Request.Context())
+			if value, ok := c.Get(string(constant.UserEmailContextKey)); ok {
+				ginEmail, _ = value.(string)
+			}
+			c.Status(http.StatusOK)
+		})
+
+		req := httptest.NewRequest(http.MethodGet, "/test", nil)
+		req.Header.Set(constant.UserIDHeader, "user-42")
+		req.Header.Set(constant.UserEmailHeader, "  user@example.com  ")
+
+		w := httptest.NewRecorder()
+		router.ServeHTTP(w, req)
+
+		if w.Code != http.StatusOK {
+			t.Errorf("expected 200, got %d", w.Code)
+		}
+		if requestEmail != "user@example.com" {
+			t.Errorf("expected request-context email %q, got %q", "user@example.com", requestEmail)
+		}
+		if ginEmail != "user@example.com" {
+			t.Errorf("expected Gin-context email %q, got %q", "user@example.com", ginEmail)
+		}
+	})
+
+	t.Run("allows missing or empty X-User-Email without injecting context", func(t *testing.T) {
+		for _, email := range []string{"", "   "} {
+			var requestHasEmail bool
+			var ginHasEmail bool
+			router := newRouter(RequireRoles(), func(c *gin.Context) {
+				_, requestHasEmail = helper.UserEmailFromContext(c.Request.Context())
+				_, ginHasEmail = c.Get(string(constant.UserEmailContextKey))
+				c.Status(http.StatusOK)
+			})
+
+			req := httptest.NewRequest(http.MethodGet, "/test", nil)
+			req.Header.Set(constant.UserIDHeader, "user-42")
+			req.Header.Set(constant.UserEmailHeader, email)
+
+			w := httptest.NewRecorder()
+			router.ServeHTTP(w, req)
+
+			if w.Code != http.StatusOK {
+				t.Errorf("email %q: expected 200, got %d", email, w.Code)
+			}
+			if requestHasEmail || ginHasEmail {
+				t.Errorf("email %q: expected no email context values", email)
+			}
+		}
+	})
+
 	t.Run("passes with valid X-User-Id and X-User-Roles when no roles specified", func(t *testing.T) {
 		var capturedUserID string
 		var capturedRoles []string

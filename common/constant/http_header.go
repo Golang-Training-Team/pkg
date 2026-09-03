@@ -4,4 +4,5 @@ package constant
 const (
 	UserIDHeader    = "X-User-Id"
 	UserRolesHeader = "X-User-Roles"
+	UserEmailHeader = "X-User-Email"
 )
