@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/Golang-Training-Team/pkg/common/logger"
@@ -112,7 +113,7 @@ func TestRecovery_HandlesPanics(t *testing.T) {
 				t.Error("log stack field is empty — stack trace not captured")
 			}
 			// Stack should at least contain "goroutine"
-			if !containsSubstring(stackField, "goroutine") {
+			if !strings.Contains(stackField, "goroutine") {
 				t.Errorf("stack trace missing 'goroutine' keyword: %s", stackField[:min(len(stackField), 200)])
 			}
 		})
@@ -178,11 +179,4 @@ func TestRecovery_ProcessDoesNotCrash(t *testing.T) {
 		}
 	}
 	// If we reach here the process survived all panics.
-}
-
-func min(a, b int) int {
-	if a < b {
-		return a
-	}
-	return b
 }

@@ -12,7 +12,8 @@ func contextWithAllMetadata() context.Context {
 	ctx := WithCorrelationID(context.Background(), "correlation-1")
 	ctx = WithRequestSource(ctx, "mobile")
 	ctx = WithRequestID(ctx, "request-1")
-	return WithUserID(ctx, "user-1")
+	ctx = WithUserID(ctx, "user-1")
+	return WithUserRoles(ctx, []string{"admin", "customer"})
 }
 
 func TestContextMetadataHelpers(t *testing.T) {
@@ -35,6 +36,29 @@ func TestContextMetadataHelpers(t *testing.T) {
 			}
 		})
 	}
+
+	t.Run("user roles", func(t *testing.T) {
+		ctx := WithUserRoles(context.Background(), []string{"admin", "customer"})
+		roles, ok := UserRolesFromContext(ctx)
+		if !ok {
+			t.Fatal("expected UserRolesFromContext to return true")
+		}
+		if len(roles) != 2 || roles[0] != "admin" || roles[1] != "customer" {
+			t.Errorf("unexpected roles: %v", roles)
+		}
+	})
+
+	t.Run("user roles not set", func(t *testing.T) {
+		if _, ok := UserRolesFromContext(context.Background()); ok {
+			t.Error("expected UserRolesFromContext to return false for empty context")
+		}
+	})
+
+	t.Run("user roles nil context", func(t *testing.T) {
+		if _, ok := UserRolesFromContext(nil); ok {
+			t.Error("expected UserRolesFromContext to return false for nil context")
+		}
+	})
 }
 
 func TestContextMetadataHelpersUsePrivateKeys(t *testing.T) {
@@ -65,8 +89,12 @@ func TestContextMetadataHelpersHandleNilAndMissingContexts(t *testing.T) {
 	ctx = WithRequestSource(ctx, "source")
 	ctx = WithRequestID(ctx, "request")
 	ctx = WithUserID(ctx, "user")
+	ctx = WithUserRoles(ctx, []string{"admin"})
 	if got, ok := CorrelationIDFromContext(ctx); !ok || got != "correlation" {
 		t.Fatalf("CorrelationIDFromContext() = %q, %v", got, ok)
+	}
+	if roles, ok := UserRolesFromContext(ctx); !ok || len(roles) != 1 || roles[0] != "admin" {
+		t.Fatalf("UserRolesFromContext() = %v, %v", roles, ok)
 	}
 }
 
@@ -86,6 +114,10 @@ func TestHandlerAddsSupportedContextMetadataAtJSONRoot(t *testing.T) {
 			t.Errorf("%s = %#v, want %q", key, got, want)
 		}
 	}
+	// user_roles should be an array
+	if roles, ok := record[UserRolesAttr].([]any); !ok || len(roles) != 2 {
+		t.Errorf("user_roles = %#v, want array of 2 elements", record[UserRolesAttr])
+	}
 }
 
 func TestHandlerAddsPartialMetadataAndOmitsEmptyValues(t *testing.T) {
@@ -99,7 +131,7 @@ func TestHandlerAddsPartialMetadataAndOmitsEmptyValues(t *testing.T) {
 	if got := record[RequestSourceAttr]; got != "api" {
 		t.Errorf("request_source = %#v, want api", got)
 	}
-	for _, key := range []string{CorrelationIDAttr, RequestIDAttr, UserIDAttr} {
+	for _, key := range []string{CorrelationIDAttr, RequestIDAttr, UserIDAttr, UserRolesAttr} {
 		if _, exists := record[key]; exists {
 			t.Errorf("record unexpectedly contains %s: %#v", key, record)
 		}

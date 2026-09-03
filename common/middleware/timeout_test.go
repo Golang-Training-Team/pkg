@@ -137,10 +137,10 @@ func TestTimeout_ConcurrentRequests_NoRaceConditions(t *testing.T) {
 	// Multiple goroutines hit both fast and slow handlers simultaneously.
 
 	const (
-		timeout       = 200 * time.Millisecond
-		numRequests   = 20
-		fastDelay     = 0
-		slowDelay     = 2 * time.Second
+		timeout     = 200 * time.Millisecond
+		numRequests = 20
+		fastDelay   = 0
+		slowDelay   = 2 * time.Second
 	)
 
 	r := gin.New()
@@ -315,5 +315,142 @@ func TestTimeout_LateHandlerDoesNotWriteToResponse(t *testing.T) {
 	}
 	if body["late"] == true {
 		t.Error("late handler body leaked into response")
+	}
+}
+
+func TestTimeoutWriter_Write_AfterTimeout(t *testing.T) {
+	// Directly test that Write returns ErrHandlerTimeout when timedOut is true.
+	w := httptest.NewRecorder()
+	c, _ := gin.CreateTestContext(w)
+	tw := &timeoutWriter{
+		ResponseWriter: c.Writer,
+		timedOut:       true,
+	}
+
+	n, err := tw.Write([]byte("should be discarded"))
+	if err != http.ErrHandlerTimeout {
+		t.Errorf("Write() error = %v, want http.ErrHandlerTimeout", err)
+	}
+	if n != 0 {
+		t.Errorf("Write() n = %d, want 0", n)
+	}
+}
+
+func TestTimeoutWriter_Write_BeforeTimeout(t *testing.T) {
+	// Write should succeed and buffer data when timedOut is false.
+	w := httptest.NewRecorder()
+	c, _ := gin.CreateTestContext(w)
+	tw := &timeoutWriter{
+		ResponseWriter: c.Writer,
+	}
+
+	n, err := tw.Write([]byte("hello"))
+	if err != nil {
+		t.Errorf("Write() unexpected error: %v", err)
+	}
+	if n != 5 {
+		t.Errorf("Write() n = %d, want 5", n)
+	}
+	if string(tw.body) != "hello" {
+		t.Errorf("body = %q, want %q", tw.body, "hello")
+	}
+}
+
+func TestTimeoutWriter_WriteHeader_AfterTimeout(t *testing.T) {
+	// WriteHeader should be a no-op when timedOut is true.
+	w := httptest.NewRecorder()
+	c, _ := gin.CreateTestContext(w)
+	tw := &timeoutWriter{
+		ResponseWriter: c.Writer,
+		timedOut:       true,
+	}
+
+	// Should not panic and should not change code.
+	tw.WriteHeader(http.StatusCreated)
+	if tw.code != 0 {
+		t.Errorf("code = %d, want 0 (unchanged)", tw.code)
+	}
+	if tw.wroteHead {
+		t.Error("wroteHead = true, want false (unchanged)")
+	}
+}
+
+func TestTimeoutWriter_WriteHeader_BeforeTimeout(t *testing.T) {
+	// WriteHeader should record the status code when timedOut is false.
+	w := httptest.NewRecorder()
+	c, _ := gin.CreateTestContext(w)
+	tw := &timeoutWriter{
+		ResponseWriter: c.Writer,
+	}
+
+	tw.WriteHeader(http.StatusAccepted)
+	if tw.code != http.StatusAccepted {
+		t.Errorf("code = %d, want %d", tw.code, http.StatusAccepted)
+	}
+	if !tw.wroteHead {
+		t.Error("wroteHead = false, want true")
+	}
+}
+
+func TestTimeoutWriter_Header_InitializesMap(t *testing.T) {
+	// First call to Header() should lazily initialize the header map.
+	w := httptest.NewRecorder()
+	c, _ := gin.CreateTestContext(w)
+	tw := &timeoutWriter{
+		ResponseWriter: c.Writer,
+	}
+
+	h := tw.Header()
+	if h == nil {
+		t.Fatal("Header() returned nil")
+	}
+
+	// Second call should return the same map.
+	h2 := tw.Header()
+	if len(h2) != 0 {
+		t.Errorf("Header() should be empty, got %d entries", len(h2))
+	}
+}
+
+func TestTimeoutWriter_Flush_WithHeadAndBody(t *testing.T) {
+	// Test flush writes buffered headers, status, and body to underlying writer.
+	rec := httptest.NewRecorder()
+	c, _ := gin.CreateTestContext(rec)
+	tw := &timeoutWriter{
+		ResponseWriter: c.Writer,
+	}
+
+	tw.Header().Set("X-Custom", "value")
+	tw.WriteHeader(http.StatusCreated)
+	tw.Write([]byte("response body"))
+
+	tw.flush()
+
+	if rec.Code != http.StatusCreated {
+		t.Errorf("flushed status = %d, want %d", rec.Code, http.StatusCreated)
+	}
+	if rec.Header().Get("X-Custom") != "value" {
+		t.Errorf("flushed header X-Custom = %q, want %q", rec.Header().Get("X-Custom"), "value")
+	}
+	if rec.Body.String() != "response body" {
+		t.Errorf("flushed body = %q, want %q", rec.Body.String(), "response body")
+	}
+}
+
+func TestTimeoutWriter_Flush_NoHeadNoBody(t *testing.T) {
+	// flush with no WriteHeader and no Write should not write anything.
+	rec := httptest.NewRecorder()
+	c, _ := gin.CreateTestContext(rec)
+	tw := &timeoutWriter{
+		ResponseWriter: c.Writer,
+	}
+
+	tw.flush()
+
+	if rec.Code != http.StatusOK {
+		t.Errorf("status = %d, want %d (default)", rec.Code, http.StatusOK)
+	}
+	if rec.Body.Len() != 0 {
+		t.Errorf("body length = %d, want 0", rec.Body.Len())
 	}
 }

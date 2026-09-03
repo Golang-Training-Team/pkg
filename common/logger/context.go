@@ -10,6 +10,7 @@ const (
 	RequestSourceAttr    = "request_source"
 	RequestIDAttr        = "request_id"
 	UserIDAttr           = "user_id"
+	UserRolesAttr        = "user_roles"
 	CorrelationIDHeader  = "X-Correlation-ID"
 	RequestSourceHeader  = "X-Request-Source"
 	RequestSourceUnknown = "unknown"
@@ -20,6 +21,7 @@ var reservedMetadataNames = [...]string{
 	RequestSourceAttr,
 	RequestIDAttr,
 	UserIDAttr,
+	UserRolesAttr,
 }
 
 type contextKey uint8
@@ -29,6 +31,7 @@ const (
 	requestSourceContextKey
 	requestIDContextKey
 	userIDContextKey
+	userRolesContextKey
 )
 
 // WithCorrelationID returns a context containing the correlation ID.
@@ -69,6 +72,20 @@ func RequestIDFromContext(ctx context.Context) (string, bool) {
 // UserIDFromContext returns the user ID stored in ctx.
 func UserIDFromContext(ctx context.Context) (string, bool) {
 	return metadataFromContext(ctx, userIDContextKey)
+}
+
+// WithUserRoles returns a context containing the user roles.
+func WithUserRoles(ctx context.Context, roles []string) context.Context {
+	return context.WithValue(nonNilContext(ctx), userRolesContextKey, roles)
+}
+
+// UserRolesFromContext returns the user roles stored in ctx.
+func UserRolesFromContext(ctx context.Context) ([]string, bool) {
+	if ctx == nil {
+		return nil, false
+	}
+	v, ok := ctx.Value(userRolesContextKey).([]string)
+	return v, ok
 }
 
 func metadataFromContext(ctx context.Context, key contextKey) (string, bool) {
@@ -157,6 +174,9 @@ func contextMetadataAttrs(ctx context.Context) []slog.Attr {
 	attrs = append(attrs, slog.String(RequestSourceAttr, requestSource))
 	appendValue(RequestIDAttr, RequestIDFromContext)
 	appendValue(UserIDAttr, UserIDFromContext)
+	if roles, ok := UserRolesFromContext(ctx); ok && len(roles) > 0 {
+		attrs = append(attrs, slog.Any(UserRolesAttr, roles))
+	}
 	return attrs
 }
 
