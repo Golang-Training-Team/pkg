@@ -236,3 +236,20 @@ r.Use(middleware.Tracing())        // correlation ID + request source
 r.Use(middleware.RequestLogger())  // structured access logs
 r.Use(middleware.Timeout(30 * time.Second)) // deadline → 504 JSON
 ```
+
+## Development & CI
+
+This repository uses Buildkite for CI and `golangci-lint` for static code analysis.
+
+```bash
+make help          # Show available make targets
+make lint          # Run linter in Docker CI container
+make test          # Run unit tests with coverage in Docker CI container
+make build         # Verify build in Docker CI container
+
+# Local execution (without Docker)
+make lint-local    # Run linter locally
+make test-local    # Run unit tests locally
+make build-local   # Verify build locally
+```
+

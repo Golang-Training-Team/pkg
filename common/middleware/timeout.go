@@ -108,6 +108,6 @@ func (tw *timeoutWriter) flush() {
 		dst.WriteHeader(tw.code)
 	}
 	if len(tw.body) > 0 {
-		dst.Write(tw.body)
+		_, _ = dst.Write(tw.body)
 	}
 }
