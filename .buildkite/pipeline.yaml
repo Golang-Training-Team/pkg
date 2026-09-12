@@ -1,0 +1,27 @@
+steps:
+  - group: ":white_check_mark: Verify"
+    key: "verify"
+    steps:
+      - label: ":mag: Lint"
+        key: "lint"
+        branches: "main feature/*"
+        agents: &default_agents
+          queue: "kasperdinh-server"
+        command: "make lint"
+
+      - label: ":test_tube: Test"
+        key: "test"
+        branches: "main feature/*"
+        agents: *default_agents
+        command: "make test"
+        artifact_paths:
+          - "dist/coverage.out"
+
+  - label: ":package: Build"
+    key: "build"
+    branches: "main feature/*"
+    depends_on:
+      - "lint"
+      - "test"
+    agents: *default_agents
+    command: "make build"

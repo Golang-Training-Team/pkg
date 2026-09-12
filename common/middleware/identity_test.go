@@ -67,10 +67,10 @@ func TestHasAnyRole(t *testing.T) {
 
 func TestGetUserID(t *testing.T) {
 	tests := []struct {
-		name    string
-		setup   func(c *gin.Context)
-		wantID  string
-		wantOK  bool
+		name   string
+		setup  func(c *gin.Context)
+		wantID string
+		wantOK bool
 	}{
 		{
 			name: "user ID present",
@@ -156,12 +156,57 @@ func TestGetUserRoles(t *testing.T) {
 	}
 }
 
+func TestGetUserEmail(t *testing.T) {
+	tests := []struct {
+		name      string
+		setup     func(c *gin.Context)
+		wantEmail string
+		wantOK    bool
+	}{
+		{
+			name: "email present",
+			setup: func(c *gin.Context) {
+				c.Set(UserEmailContextKey, "user@example.com")
+			},
+			wantEmail: "user@example.com",
+			wantOK:    true,
+		},
+		{name: "email missing", setup: func(c *gin.Context) {}},
+		{
+			name: "email wrong type",
+			setup: func(c *gin.Context) {
+				c.Set(UserEmailContextKey, 42)
+			},
+		},
+		{
+			name: "email empty",
+			setup: func(c *gin.Context) {
+				c.Set(UserEmailContextKey, "")
+			},
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			w := httptest.NewRecorder()
+			c, _ := gin.CreateTestContext(w)
+			tc.setup(c)
+
+			gotEmail, gotOK := GetUserEmail(c)
+			if gotEmail != tc.wantEmail || gotOK != tc.wantOK {
+				t.Errorf("GetUserEmail() = (%q, %v), want (%q, %v)",
+					gotEmail, gotOK, tc.wantEmail, tc.wantOK)
+			}
+		})
+	}
+}
+
 func TestGetIdentity(t *testing.T) {
 	tests := []struct {
-		name     string
-		setup    func(c *gin.Context)
-		wantID   string
-		wantOK   bool
+		name   string
+		setup  func(c *gin.Context)
+		wantID string
+		wantOK bool
 	}{
 		{
 			name: "full identity present",
@@ -267,4 +312,26 @@ func TestUserRolesFromContext(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestUserEmailContext(t *testing.T) {
+	t.Run("stores and retrieves user email", func(t *testing.T) {
+		ctx := WithUserEmail(context.Background(), "user@example.com")
+		got, ok := UserEmailFromContext(ctx)
+		if !ok || got != "user@example.com" {
+			t.Fatalf("UserEmailFromContext() = (%q, %v), want (%q, true)", got, ok, "user@example.com")
+		}
+	})
+
+	t.Run("returns false when user email is missing or empty", func(t *testing.T) {
+		contexts := []context.Context{
+			context.Background(),
+			WithUserEmail(context.Background(), ""),
+		}
+		for _, ctx := range contexts {
+			if _, ok := UserEmailFromContext(ctx); ok {
+				t.Error("expected UserEmailFromContext to return false")
+			}
+		}
+	})
 }

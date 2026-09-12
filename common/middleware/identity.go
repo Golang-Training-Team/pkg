@@ -13,13 +13,19 @@ import (
 const (
 	UserIDHeader    = "X-User-Id"
 	UserRolesHeader = "X-User-Roles"
+	UserEmailHeader = "X-User-Email"
 )
 
 // Gin context keys for storing identity data.
 const (
 	UserIDContextKey    = "user_id"
 	UserRolesContextKey = "user_roles"
+	UserEmailContextKey = "user_email"
 )
+
+type requestContextKey uint8
+
+const userEmailRequestContextKey requestContextKey = iota
 
 // Application roles.
 const (
@@ -105,6 +111,20 @@ func GetUserRoles(c *gin.Context) ([]string, bool) {
 	return roles, ok
 }
 
+// GetUserEmail extracts the authenticated user email from a Gin context.
+// Returns the email and true if present, or an empty string and false if missing.
+func GetUserEmail(c *gin.Context) (string, bool) {
+	v, ok := c.Get(UserEmailContextKey)
+	if !ok {
+		return "", false
+	}
+	email, ok := v.(string)
+	if !ok || email == "" {
+		return "", false
+	}
+	return email, true
+}
+
 // GetIdentity extracts both user ID and roles from a Gin context in a single call.
 // Returns empty values and false if the identity is not present.
 func GetIdentity(c *gin.Context) (userID string, roles []string, ok bool) {
@@ -126,4 +146,25 @@ func UserIDFromContext(ctx context.Context) (string, bool) {
 // Delegates to logger.UserRolesFromContext so callers don't need to import common/logger.
 func UserRolesFromContext(ctx context.Context) ([]string, bool) {
 	return logger.UserRolesFromContext(ctx)
+}
+
+// WithUserEmail returns a context containing the authenticated user email.
+// Email uses a middleware-private key and is not included in logger metadata.
+func WithUserEmail(ctx context.Context, email string) context.Context {
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	return context.WithValue(ctx, userEmailRequestContextKey, email)
+}
+
+// UserEmailFromContext extracts the authenticated user email from a standard context.Context.
+func UserEmailFromContext(ctx context.Context) (string, bool) {
+	if ctx == nil {
+		return "", false
+	}
+	email, ok := ctx.Value(userEmailRequestContextKey).(string)
+	if !ok || email == "" {
+		return "", false
+	}
+	return email, true
 }

@@ -163,6 +163,7 @@ Example JSON response:
 // HTTP headers
 middleware.UserIDHeader    // "X-User-Id"
 middleware.UserRolesHeader // "X-User-Roles"
+middleware.UserEmailHeader // "X-User-Email"
 
 // Roles
 middleware.RoleCustomer      // "customer"
@@ -177,6 +178,7 @@ Combined middleware that handles identity validation, role parsing, context inje
 
 - Checks for `X-User-Id` header. If missing or empty, aborts with **HTTP 401 Unauthorized**.
 - Parses `X-User-Roles` header and sets user ID and roles in both Gin context and request context.
+- Trims the optional trusted `X-User-Email` header and, when non-empty, sets it in both Gin and request contexts. Its absence does not change generic authentication or authorization behavior.
 - If required roles are provided and the user lacks all specified roles, aborts with **HTTP 403 Forbidden**.
 
 ```go
@@ -187,8 +189,9 @@ protected := r.Group("/api", middleware.RequireRoles())
 {
 	protected.GET("/profile", func(c *gin.Context) {
 		userID, _ := logger.UserIDFromContext(c.Request.Context())
+		userEmail, _ := middleware.UserEmailFromContext(c.Request.Context())
 		roles, _ := logger.UserRolesFromContext(c.Request.Context())
-		c.JSON(http.StatusOK, gin.H{"user_id": userID, "roles": roles})
+		c.JSON(http.StatusOK, gin.H{"user_id": userID, "user_email": userEmail, "roles": roles})
 	})
 }
 
@@ -217,6 +220,14 @@ if middleware.HasAnyRole(roles, []string{middleware.RoleAdmin, middleware.RoleOp
 }
 ```
 
+### Authenticated email context
+
+`RequireRoles` makes a non-empty trusted email available without adding it to logger metadata:
+
+```go
+email, ok := middleware.UserEmailFromContext(ctx)
+```
+
 ### Other middlewares
 
 ```go
@@ -225,3 +236,20 @@ r.Use(middleware.Tracing())        // correlation ID + request source
 r.Use(middleware.RequestLogger())  // structured access logs
 r.Use(middleware.Timeout(30 * time.Second)) // deadline → 504 JSON
 ```
+
+## Development & CI
+
+This repository uses Buildkite for CI and `golangci-lint` for static code analysis.
+
+```bash
+make help          # Show available make targets
+make lint          # Run linter in Docker CI container
+make test          # Run unit tests with coverage in Docker CI container
+make build         # Verify build in Docker CI container
+
+# Local execution (without Docker)
+make lint-local    # Run linter locally
+make test-local    # Run unit tests locally
+make build-local   # Verify build locally
+```
+

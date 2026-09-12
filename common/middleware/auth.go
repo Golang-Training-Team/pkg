@@ -12,7 +12,8 @@ import (
 RequireRoles returns a Gin middleware combining identity authentication and role authorization.
 
   - Checks `X-User-Id` header (aborts with 401 if missing).
-  - Parses `X-User-Roles` header and populates user ID and roles in request context.
+  - Parses `X-User-Roles` and propagates user identity to request context.
+  - Propagates a non-empty `X-User-Email` without adding it to logger metadata.
   - Aborts with 403 if required roles are specified and user lacks permissions.
   - Call `RequireRoles()` without arguments for identity validation only.
 */
@@ -26,12 +27,17 @@ func RequireRoles(roles ...string) gin.HandlerFunc {
 		}
 
 		userRoles := ParseRoles(c.GetHeader(UserRolesHeader))
+		userEmail := strings.TrimSpace(c.GetHeader(UserEmailHeader))
 
 		c.Set(UserIDContextKey, userID)
 		c.Set(UserRolesContextKey, userRoles)
 
 		ctx := logger.WithUserID(c.Request.Context(), userID)
 		ctx = logger.WithUserRoles(ctx, userRoles)
+		if userEmail != "" {
+			c.Set(UserEmailContextKey, userEmail)
+			ctx = WithUserEmail(ctx, userEmail)
+		}
 		c.Request = c.Request.WithContext(ctx)
 
 		if len(roles) > 0 && !HasAnyRole(userRoles, roles) {
