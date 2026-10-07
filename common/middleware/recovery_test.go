@@ -20,9 +20,9 @@ import (
 
 func TestRecovery_HandlesPanics(t *testing.T) {
 	tests := []struct {
-		name      string
-		panicVal  any
-		wantBody  map[string]any
+		name     string
+		panicVal any
+		wantBody map[string]any
 	}{
 		{
 			name:     "panic with string",

@@ -101,6 +101,18 @@ func Conflict(message string) *ErrorResponse {
 	}
 }
 
+// UnprocessableEntity (422) creates an error response for invalid state transitions or semantic errors.
+func UnprocessableEntity(message string) *ErrorResponse {
+	if message == "" {
+		message = "Unprocessable entity"
+	}
+	return &ErrorResponse{
+		HTTPStatus: http.StatusUnprocessableEntity,
+		Code:       string(ErrUnprocessableEntity),
+		Message:    message,
+	}
+}
+
 // InternalServerError (500) creates an error response for unexpected server errors.
 func InternalServerError() *ErrorResponse {
 	return &ErrorResponse{
